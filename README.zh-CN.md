@@ -4,35 +4,35 @@
 
 FinGOT 把 OKX 永续合约的因果市场状态转换为两级 RVQ 离散行为 Token 加连续残差，执行 LLM 构造的离散—连续联合数学算子，并在 Operator Transformer 内部动态迭代。训练阶段使用 SPO+，让预测网络直接面对成本感知 LP 组合优化问题。
 
-正式发布版本是 **Round10 Weekly Rolling v9**。这是基于历史数据的回顾性 walk-forward research backtest，不是独立盲测、实盘结果或投资建议。
+修正后发布版本是 **Round10 Weekly Rolling v10**。这是基于历史数据的回顾性 walk-forward research backtest，不是独立盲测、实盘结果或投资建议。
 
-![FinGOT 架构](results/figures/architecture.png)
+![FinGOT 架构](results/figures/architecture.svg)
 
 ## 主要 rolling 结果
 
-回测区间为 2026-07-01 至 2026-12-08。每个周五更新模型，最长 72 小时标签完全成熟后才进入训练；每日决策使用与 SPO+ 训练一致的成本感知 LP。
+回测使用 2026-07-01 至 2026-12-06 的成熟 24 小时标签；12 月 7-8 日因退出时间尚未成熟而排除。每个周五更新模型，最长 72 小时标签完全成熟后才进入训练；每日决策使用与 SPO+ 训练一致的成本感知 LP。
 
 | 指标 | 数值 |
 |---|---:|
-| 连续累计净收益 | **12.4273%** |
-| 最终权益 | **112,427.35 USDT** |
-| Sharpe Ratio | **1.2189** |
-| 最大回撤 | **-13.9123%** |
-| 决策账本行数 | 161 |
-| 平均换手 | 44.59% |
-| 交易覆盖率 | 98.7578% |
+| 连续累计净收益 | **-17.6078%** |
+| 最终权益 | **82,392.19 USDT** |
+| Sharpe Ratio | **-1.5366** |
+| 最大回撤 | **-20.4399%** |
+| 决策账本行数 | 159 |
+| 平均换手 | 45.99% |
+| 交易覆盖率 | 100% |
 | weekly 更新成功 | 23 / 23 |
 | LP 求解成功率 | 100% |
-| GPU 初始训练与滚动更新总耗时 | 793.4 秒 |
+| GPU 初始训练与滚动更新总耗时 | 853.0 秒 |
 
-月度净收益：7 月 3.6500%，8 月 3.1127%，9 月 -2.2010%，10 月 -3.1839%，11 月 1.2671%，12 月至 12 月 8 日 9.7084%。资金费合计 -2,844.01 USDT；手续费、spread、impact 分别为 3,712.35、1,484.94、3,712.35 USDT。
+月度净收益：7 月 -5.0519%，8 月 2.9672%，9 月 -7.9579%，10 月 -5.1982%，11 月 -0.0157%，12 月至 12 月 6 日 -3.4025%。资金费合计 -1,345.96 USDT；手续费、spread、impact 分别为 3,327.42、1,330.97、3,327.42 USDT。
 
 ![Rolling 结果](results/figures/rolling_dashboard.png)
 
 所有数值来自真实的
-[rolling_summary.json](../artifacts/r2/rolling/round10_weekly_causal_walk_v9/rolling_summary.json)
+[rolling_summary.json](artifacts/r2/rolling/round10_weekly_causal_walk_v10/rolling_summary.json)
 和
-[continuous_ledger.parquet](../artifacts/r2/rolling/round10_weekly_causal_walk_v9/continuous_ledger.parquet)。
+[continuous_ledger.parquet](artifacts/r2/rolling/round10_weekly_causal_walk_v10/continuous_ledger.parquet)。
 完整技术报告见 [MAIN_REPORT_CN.md](reports/MAIN_REPORT_CN.md)。
 
 ## 核心能力
@@ -44,7 +44,7 @@ FinGOT 把 OKX 永续合约的因果市场状态转换为两级 RVQ 离散行为
 - 两轮内部动态迭代：状态更新后重新计算算子和 Operator Token。
 - 多期限 4/12/24/72 小时收益、未来资金费与不确定性预测。
 - SPO+ 使用真实组合优化 oracle，决策次梯度可传播到 Transformer、tokenizer、算子和状态更新。
-- LP 满足净敞口、总敞口、单资产仓位、换手和强制平仓约束。
+- LP 满足净敞口、总敞口、单资产仓位和强制平仓约束；非强制换手受约束，移出资产必须强制平仓。
 - 连续账户保留权益、持仓、漂移仓位、资金费、手续费、spread 和 impact。
 
 ## 安装与检查

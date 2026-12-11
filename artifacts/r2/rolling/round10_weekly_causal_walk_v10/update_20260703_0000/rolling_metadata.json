@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-12-11T06:28:31.547886+00:00",
+  "train_rows": 4225,
+  "validation_rows": 37,
+  "device": "cuda",
+  "best_epoch": 2,
+  "epochs_ran": 8,
+  "stage_results": {
+    "prediction": {
+      "best_stage_epoch": 2,
+      "best_selection_score": 0.6025718547357679,
+      "epochs_ran": 4
+    },
+    "economic_finetune": {
+      "best_stage_epoch": 2,
+      "best_selection_score": 3.521768290959483,
+      "epochs_ran": 4
+    }
+  },
+  "training_wall_seconds": 49.137869,
+  "checkpoint": "artifacts/r2/rolling/round10_weekly_causal_walk_v10/update_20260703_0000/model.pt"
+}

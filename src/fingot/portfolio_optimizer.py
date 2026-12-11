@@ -42,6 +42,13 @@ def optimize_portfolio(
             np.zeros(len(expected)), 0.0, 0.0, 0.0, False, "insufficient_assets"
         )
     n = len(ids)
+    forced_zero = (
+        np.zeros(n, dtype=bool)
+        if forced_zero_mask is None
+        else np.asarray(forced_zero_mask, dtype=bool)[ids]
+    )
+    if forced_zero.shape[0] != n:
+        forced_zero = np.zeros(n, dtype=bool)
     # Variables: w[0:n], q_turnover[n], q_gross[n].
     variable_count = 3 * n
     objective = np.zeros(variable_count)
@@ -83,7 +90,13 @@ def optimize_portfolio(
     turnover_row = np.zeros(variable_count)
     turnover_row[n : 2 * n] = 1.0
     inequalities.append(turnover_row)
-    inequality_rhs.append(float(max_turnover))
+    # Forced exits are mandatory, not discretionary rebalancing. Exempt their
+    # unavoidable turnover from the cap so the LP can always close an asset
+    # removed from the tradable universe; all post-trade weights remain valid.
+    mandatory_forced_turnover = float(
+        np.abs(previous[ids][forced_zero]).sum()
+    ) if len(ids) else 0.0
+    inequality_rhs.append(float(max_turnover) + mandatory_forced_turnover)
     if beta is not None:
         beta_upper = np.zeros(variable_count)
         beta_upper[:n] = np.asarray(beta, dtype=float)[ids]
@@ -94,13 +107,6 @@ def optimize_portfolio(
         inequalities.append(beta_lower)
         inequality_rhs.append(-float(beta_min))
     bounds = []
-    forced_zero = (
-        np.zeros(n, dtype=bool)
-        if forced_zero_mask is None
-        else np.asarray(forced_zero_mask, dtype=bool)[ids]
-    )
-    if forced_zero.shape[0] != n:
-        forced_zero = np.zeros(n, dtype=bool)
     bounds.extend(
         [
             (0.0, 0.0) if forced_zero[i] else (-float(asset_cap), float(asset_cap))

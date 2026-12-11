@@ -1,4 +1,4 @@
-# Round10 Weekly Rolling v9 results
+# Round10 Weekly Rolling v10 corrected results
 
 ## Primary retrospective result
 
@@ -7,15 +7,15 @@ model stress test and not a fully independent blind test.
 
 | Item | Value |
 |---|---:|
-| Decision interval | 2026-07-01 to 2026-12-08 |
+| Decision interval | 2026-07-01 to 2026-12-06 |
 | Initial equity | 100,000.00 USDT |
-| Final equity | 112,427.35 USDT |
-| Net return | 12.4273% |
-| Sharpe | 1.2189 |
-| Maximum drawdown | -13.9123% |
-| Decisions | 161 |
-| Mean turnover | 0.4459 |
-| Trade coverage | 0.987578 |
+| Final equity | 82,392.19 USDT |
+| Net return | -17.6078% |
+| Sharpe | -1.5366 |
+| Maximum drawdown | -20.4399% |
+| Decisions | 159 |
+| Mean turnover | 0.459931 |
+| Trade coverage | 1.000000 |
 | Weekly updates | 23 / 23 |
 | LP solved | 161 / 161 |
 
@@ -23,12 +23,12 @@ model stress test and not a fully independent blind test.
 
 | Month | Compounded net return |
 |---|---:|
-| 2026-07 | 3.6500% |
-| 2026-08 | 3.1127% |
-| 2026-09 | -2.2010% |
-| 2026-10 | -3.1839% |
-| 2026-11 | 1.2671% |
-| 2026-12 through Dec. 8 | 9.7084% |
+| 2026-07 | -5.0519% |
+| 2026-08 | 2.9672% |
+| 2026-09 | -7.9579% |
+| 2026-10 | -5.1982% |
+| 2026-11 | -0.0157% |
+| 2026-12 through Dec. 6 | -3.4025% |
 
 ## Dollar attribution
 
@@ -36,18 +36,18 @@ The accounting multiplies per-period return fractions by the pre-period equity:
 
 | Component | USDT |
 |---|---:|
-| Funding | -2,844.01 |
-| Fee | 3,712.35 |
-| Half spread | 1,484.94 |
-| Impact | 3,712.35 |
-| Total trading cost | 8,909.64 |
+| Funding | -1,345.96 |
+| Fee | 3,327.42 |
+| Half spread | 1,330.97 |
+| Impact | 3,327.42 |
+| Total trading cost | 7,985.81 |
 
 ## Source of truth
 
-- `artifacts/r2/rolling/round10_weekly_causal_walk_v9/rolling_summary.json`
-- `artifacts/r2/rolling/round10_weekly_causal_walk_v9/continuous_ledger.parquet`
-- `artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_*/model.pt`
-- `artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_*/rolling_metadata.json`
+- `artifacts/r2/rolling/round10_weekly_causal_walk_v10/rolling_summary.json`
+- `artifacts/r2/rolling/round10_weekly_causal_walk_v10/continuous_ledger.parquet`
+- `artifacts/r2/rolling/round10_weekly_causal_walk_v10/update_*/model.pt`
+- `artifacts/r2/rolling/round10_weekly_causal_walk_v10/update_*/rolling_metadata.json`
 
 `scripts/make_release_assets.py --verify-only` checks update count, ledger
 length, LP status, compounding, dollar costs, final equity, and operator
@@ -55,7 +55,8 @@ provenance.
 
 ## Required interpretation
 
-This is research evidence from historical OKX data. The period was observed
-during iterative development, so it is retrospective development evidence rather
-than a fresh independent blind sample. It should not be interpreted as proof of
-future profitability, live tradability, or production readiness.
+This is the corrected causal result, not the superseded positive v9 result. The
+period was observed during iterative development, so it is retrospective
+development evidence rather than a fresh independent blind sample. It should not
+be interpreted as proof of future profitability, live tradability, or production
+readiness.

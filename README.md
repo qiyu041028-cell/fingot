@@ -8,42 +8,43 @@ LLM-authored nonlinear discrete-continuous operators, iterates those operators
 inside an Operator Transformer, and learns against a cost-aware portfolio
 optimization problem rather than only a ranking metric.
 
-The released variant is **Round10 Weekly Rolling v9**. It is a retrospective
+The corrected release variant is **Round10 Weekly Rolling v10**. It is a retrospective
 walk-forward research backtest on historical data. It is not an independent
 blind test, live trading result, or investment recommendation.
 
-![FinGOT architecture](results/figures/architecture.png)
+![FinGOT architecture](results/figures/architecture.svg)
 
 ## Release result
 
-The primary result is a continuous-account weekly walk-forward over 2026-07-01
-through 2026-12-08. Every Friday, the model is updated only after 72-hour
-labels have fully matured. The same cost-aware LP used by SPO+ makes the
-simulated portfolio decisions.
+The primary corrected result is a continuous-account weekly walk-forward using
+matured 24-hour labels from 2026-07-01 through 2026-12-06. December 7-8 anchors
+are excluded because their 24-hour exits are not mature. Every Friday, the
+model is updated after 72-hour labels have fully matured. The same cost-aware
+LP used by SPO+ makes the simulated portfolio decisions.
 
 | Metric | Value |
 |---|---:|
-| Cumulative net return | **12.4273%** |
-| Final equity | **112,427.35 USDT** |
-| Sharpe ratio | **1.2189** |
-| Maximum drawdown | **-13.9123%** |
-| Decision ledger rows | 161 |
-| Average turnover | 44.59% |
-| Trade coverage | 98.7578% |
+| Cumulative net return | **-17.6078%** |
+| Final equity | **82,392.19 USDT** |
+| Sharpe ratio | **-1.5366** |
+| Maximum drawdown | **-20.4399%** |
+| Decision ledger rows | 159 |
+| Average turnover | 45.99% |
+| Trade coverage | 100% |
 | Successful weekly updates | 23 / 23 |
 | LP solve success | 100% |
-| Initial training + updates, RTX 5070 GPU | 793.4 seconds |
+| Initial training + updates, RTX 5070 GPU | 853.0 seconds |
 
-Monthly compounded net returns: July 3.6500%, August 3.1127%, September
--2.2010%, October -3.1839%, November 1.2671%, and December through December 8
-9.7084%. Cumulative dollar attribution is funding -2,844.01 USDT; fees
-3,712.35 USDT; spread 1,484.94 USDT; and market impact 3,712.35 USDT.
+Monthly compounded net returns: July -5.0519%, August 2.9672%, September
+-7.9579%, October -5.1982%, November -0.0157%, and December through December 6
+-3.4025%. Cumulative dollar attribution is funding -1,345.96 USDT; fees
+3,327.42 USDT; spread 1,330.97 USDT; and market impact 3,327.42 USDT.
 
 ![Round10 rolling result](results/figures/rolling_dashboard.png)
 
 Numbers and plots are generated from
-[rolling_summary.json](artifacts/r2/rolling/round10_weekly_causal_walk_v9/rolling_summary.json)
-and [continuous_ledger.parquet](artifacts/r2/rolling/round10_weekly_causal_walk_v9/continuous_ledger.parquet).
+[rolling_summary.json](artifacts/r2/rolling/round10_weekly_causal_walk_v10/rolling_summary.json)
+and [continuous_ledger.parquet](artifacts/r2/rolling/round10_weekly_causal_walk_v10/continuous_ledger.parquet).
 The full Chinese report is [MAIN_REPORT_CN.md](reports/MAIN_REPORT_CN.md).
 
 ## Core technical features
@@ -68,19 +69,21 @@ The full Chinese report is [MAIN_REPORT_CN.md](reports/MAIN_REPORT_CN.md).
   propagates LP oracle subgradients through prediction, Transformer, tokenizer,
   operators, and state updates.
 - **Portfolio optimization** — long/short net exposure is zero, gross exposure is
-  capped, individual positions are capped, turnover is constrained, removed
-  assets are forced flat, and drifted prior holdings are respected.
+  capped, individual positions are capped, discretionary turnover is
+  constrained, removed assets are forced flat even when mandatory exit turnover
+  exceeds that cap, and drifted prior holdings are respected.
 - **Continuous-account rolling backtesting** — cash equity, positions, drift,
   funding, fees, spread, impact, and turnover persist across model updates.
 
 ## Architecture and causal protocol
 
 The offline pipeline fits RVQ and normalization on the training boundary only.
-The initial 2026-06-30 cutoff uses 4,649 high-density training anchors and 58
-causal validation anchors. Later Friday cutoffs use roughly 365 days of samples
-whose longest 72-hour label has matured. Continuous model parameters warm-start
-from the prior week; RVQ codes and normalization stay frozen to avoid silently
-changing discrete-token semantics.
+The initial 2026-06-30 cutoff uses 3,965 high-density training anchors and 58
+causal validation anchors with no time overlap. Later Friday cutoffs use roughly
+365 days whose longest 72-hour label has matured, then stop before the causal
+validation interval. Continuous model parameters warm-start from the prior
+week; RVQ codes and normalization stay frozen to avoid silently changing
+discrete-token semantics.
 
 The model predicts 4/12/24/72-hour price returns, future holding funding, and
 uncertainty. SPO+ uses predicted net return as `c_hat`, realized net return as
@@ -105,6 +108,7 @@ boundaries are in [docs/RESULTS.md](docs/RESULTS.md).
 | `src/fingot/portfolio_optimizer.py` | cost-aware long/short LP |
 | `src/fingot/r2_training.py` | staged prediction/economic training and rolling streams |
 | `scripts/r10_rolling_walkforward.py` | weekly warm-start and continuous account engine |
+| `scripts/draw_architecture.py` | release architecture SVG/PNG generator |
 | `notebooks/fingot_walkthrough.ipynb` | released-artifact and metric walkthrough |
 | `results/` | release figures and checksummed release manifest |
 

@@ -26,7 +26,7 @@ def notebook() -> None:
     md(r"""
     # FinGOT v1.0 walkthrough
 
-    This notebook inspects the released **Round10 Weekly Rolling v9** artifacts.
+    This notebook inspects the corrected **Round10 Weekly Rolling v10** artifacts.
 
     There are two clearly separated kinds of computation:
 
@@ -54,8 +54,8 @@ def notebook() -> None:
     if str(ROOT / "scripts") not in sys.path:
         sys.path.insert(0, str(ROOT / "scripts"))
 
-    RESULT_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_walk_v9"
-    INITIAL_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model"
+    RESULT_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_walk_v10"
+    INITIAL_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_v17/initial_model"
     PROGRAM_PATH = ROOT / "artifacts/r2/llm/program_round8_insession.json"
 
     summary = json.loads((RESULT_DIR / "rolling_summary.json").read_text())

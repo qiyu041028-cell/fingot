@@ -5,7 +5,8 @@
 The R2 pipeline aligns 50 OKX USDT-perpetual series on a 5-minute timestamp
 grid. Each asset has OHLCVA, realized funding events, mark prices, and
 liquidity-derived features. Missing observations remain masked; the preparation
-audit does not synthesize prices. The public downloader writes:
+audit does not synthesize prices. Future-label masks are never used to choose
+the tradable universe. The public downloader writes:
 
 ```text
 data/okx_swap/price_50_24m_risk_complete/<symbol>.npz
@@ -97,14 +98,17 @@ by likelihood.
 ## Rolling walk-forward
 
 The initial cutoff is 2026-06-30 23:55 UTC. Friday cutoffs begin 2026-07-03 and
-end 2026-12-04. For each cutoff:
+end 2026-12-04. Training and validation have no time overlap. For each cutoff:
 
 1. Keep only anchors whose 72-hour exit time is before the cutoff.
 2. Use roughly 365 days for training and 40 days for causal validation.
 3. Warm-start continuous parameters from the previous weekly model.
 4. Keep RVQ and normalization frozen.
-5. Use the latest model for every daily portfolio decision.
-6. Persist equity, prior positions, drifted holdings, and costs.
+5. Carry the actual post-decision LP weights and drift them with the prior
+   matured realized return at the next decision.
+6. Use the latest model only where the primary label is mature enough for
+   economic accounting.
+7. Persist equity, prior positions, drifted holdings, and costs.
 
 The account engine charges 5 bp fee, 2 bp half-spread, and 5 bp market impact
 on turnover, then applies realized funding. The release summary converts these

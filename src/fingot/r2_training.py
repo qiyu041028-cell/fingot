@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader, Dataset
 
 from .r2_model import R2GraphOperatorTransformer
 from .portfolio_optimizer import optimize_portfolio
-from .spo import spo_plus_value_and_gradient
+from .spo import SPOPlusSurrogate, spo_plus_value_and_gradient
 from .utils import seed_everything, utc_now, write_json
 
 
@@ -84,18 +84,6 @@ def _masked_mse(left: torch.Tensor, right: torch.Tensor, mask: torch.Tensor) -> 
     right = torch.nan_to_num(right, nan=0.0, posinf=0.0, neginf=0.0)
     error = ((left - right) ** 2) * mask.to(left.dtype)
     return error.sum() / mask.sum().clamp_min(1)
-
-
-class _SPOPlusSurrogate(torch.autograd.Function):
-    @staticmethod
-    def forward(ctx, predicted: torch.Tensor, value: torch.Tensor, gradient: torch.Tensor):
-        ctx.save_for_backward(gradient)
-        return value
-
-    @staticmethod
-    def backward(ctx, grad_output: torch.Tensor):
-        (gradient,) = ctx.saved_tensors
-        return grad_output.unsqueeze(1) * gradient, None, None
 
 
 def _rank_loss(
@@ -223,7 +211,9 @@ def _economic_score(
     fractions = []
     dates = []
     for i, anchor in enumerate(indices):
-        valid = mask[i] & np.isfinite(primary_score[i])
+        # Select the diagnostic universe from decision-time liquidity only;
+        # future-label availability cannot influence model selection.
+        valid = np.isfinite(liquidity[i]) & np.isfinite(primary_score[i])
         valid_ids = np.flatnonzero(valid)
         if len(valid_ids) < 8:
             continue
@@ -496,7 +486,8 @@ def train_staged_model(
                         else torch.zeros(target.shape[1], device=target.device)
                     )
                     for row in torch.nonzero(is_rebalance, as_tuple=False).reshape(-1):
-                        base_mask = target_mask[row, :, primary]
+                        # Universe construction must not use future-label masks.
+                        base_mask = torch.isfinite(liquidity[row])
                         candidate_ids = torch.nonzero(base_mask, as_tuple=False).reshape(-1)
                         top_ids = candidate_ids[
                             torch.argsort(liquidity[row, candidate_ids], descending=True)[:universe_size]
@@ -508,7 +499,9 @@ def train_staged_model(
                             last_realized_returns,
                         )
                         prior_nonzero = drifted_previous.abs() > 1e-10
-                        spo_tradable = trade_mask | prior_nonzero
+                        # Prior non-top-30 holdings may be forced flat; they must
+                        # not become freely tradable merely because they exist.
+                        spo_tradable = trade_mask
                         spo_forced_zero = prior_nonzero & ~trade_mask
                         row_score = output["mu_scaled"][row, :, primary]
                         row_target = torch.nan_to_num(target[row, :, primary])
@@ -538,22 +531,23 @@ def train_staged_model(
                                 spo_forced_zero.detach().cpu().numpy(),
                             )
                             spo_solver_failures += int(not decision.solved)
+                            if not decision.solved:
+                                raise RuntimeError(f"Training LP failed: {decision.status}")
                             lp_weights = torch.from_numpy(decision.weights).to(device)
                         else:
                             lp_weights = drifted_previous
                         spo_decision_rows.append(drifted_previous)
                         spo_tradable_rows.append(spo_tradable)
                         spo_forced_zero_rows.append(spo_forced_zero)
-                        spo_previous_weights = drifted_previous
+                        # Carry the actual post-decision LP target weights, not
+                        # the diagnostic soft long/short economic weights.
+                        spo_previous_weights = lp_weights.clone().detach()
                         # The prior row's 24h label matures by the next decision.
                         last_realized_returns = torch.nan_to_num(target[row, :, primary])
                     economic_weights = torch.stack(economic_weights_rows)
                     trade_mask = torch.stack(trade_masks)
-                    previous = (
-                        torch.cat([previous_weights[None, :], economic_weights[:-1]], dim=0)
-                        if previous_weights is not None
-                        else torch.cat([torch.zeros_like(economic_weights[:1]), economic_weights[:-1]], dim=0)
-                    )
+                    entering_weights = torch.stack(spo_decision_rows)
+                    previous = entering_weights
                     turnover = torch.abs(economic_weights - previous).sum(dim=1)
                     net = torch.stack(economic_score_rows) - float(training["economic_cost"]) * turnover
                     net = net - (economic_weights * funding[is_rebalance]).sum(dim=1)
@@ -562,17 +556,11 @@ def train_staged_model(
                         / 0.01
                         * float(training.get(f"{stage_name}_economic_weight", 1.0))
                     )
-                    previous_weights = economic_weights[-1].detach()
-                    spo_previous_weights = torch.stack(spo_decision_rows)
+                    previous_weights = spo_previous_weights.clone().detach()
+                    spo_previous_weights_for_oracle = torch.stack(spo_decision_rows)
                     spo_tradable_mask = torch.stack(spo_tradable_rows)
                     spo_forced_zero_mask = torch.stack(spo_forced_zero_rows)
-                    spo_previous = torch.cat(
-                        [
-                            torch.zeros_like(spo_previous_weights[:1]),
-                            spo_previous_weights[:-1],
-                        ],
-                        dim=0,
-                    )
+                    spo_previous = spo_previous_weights_for_oracle
                     spo_loss = output["mu_scaled"].sum() * 0.0
                     spo_gradient = None
                     if "funding_prediction" in output:
@@ -594,7 +582,7 @@ def train_staged_model(
                 component_losses = {**weighted_losses, "economic": economic_loss}
                 if spo_gradient is not None:
                     component_losses["spo"] = (
-                        _SPOPlusSurrogate.apply(predicted_net, spo_loss, spo_gradient).mean()
+                        SPOPlusSurrogate.apply(predicted_net, spo_loss, spo_gradient).mean()
                         * float(training.get("spo_weight", 0.0))
                     )
                 if stage_name == "prediction":

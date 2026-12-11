@@ -109,12 +109,14 @@ def select_splits(
         (validation_time >= validation_start) & (validation_time < cutoff_ms)
     ][-max(30, validation_days):]
     validation_set = set(int(index) for index in validation)
+    # High-density samples must not overlap the validation time interval even
+    # when their exact anchor indices differ from the daily validation anchors.
     train_pool = all_train[matured[all_train]]
     train_time = anchor_time[train_pool]
     training_start = cutoff_ms - training_days * 24 * 60 * 60 * 1000
     train = train_pool[
         (train_time >= training_start)
-        & (train_time < cutoff_ms)
+        & (train_time < validation_start)
         & np.asarray([int(index) not in validation_set for index in train_pool])
     ]
     return train, validation
@@ -196,26 +198,27 @@ def predict_row(model: R2GraphOperatorTransformer, dataset: R2Dataset, index: in
 def lp_decide(
     prediction: dict[str, np.ndarray],
     liquidity: np.ndarray,
-    previous: np.ndarray,
+    drifted_previous: np.ndarray,
     config: dict[str, Any],
     target_scale: float,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
     primary = int(config["data"]["primary_horizon_index"])
-    target = prediction["target"][0, :, primary]
-    target_mask = prediction["target_mask"][0, :, primary]
+    universe_size = min(
+        int(config["portfolio"]["universe_size"]),
+        len(config["source"]["symbols"]),
+    )
     price_prediction = prediction["mu"][0, :, primary] * target_scale
     funding_prediction = prediction["funding_prediction"][0] if "funding_prediction" in prediction else np.zeros_like(price_prediction)
     expected_net = price_prediction - funding_prediction
-    valid = target_mask & np.isfinite(expected_net)
+    # target_mask describes whether a future label is observable and must never
+    # decide the tradable universe. Liquidity is causal at the anchor time.
+    causal_mask = np.isfinite(liquidity)
+    valid = causal_mask & np.isfinite(expected_net)
     ids = np.flatnonzero(valid)
     top_ids = ids[np.argsort(liquidity[ids])[-int(config["portfolio"]["universe_size"]):]]
-    drifted_previous = previous * (1.0 + np.nan_to_num(target))
-    scale = np.abs(drifted_previous).sum()
-    drifted_previous = drifted_previous / scale if scale > 1e-12 else drifted_previous
     prior_nonzero = np.abs(drifted_previous) > 1e-10
     tradable = np.zeros_like(valid)
     tradable[top_ids] = True
-    tradable |= prior_nonzero
     forced_zero = prior_nonzero & ~tradable
     decision = optimize_portfolio(
         expected_net,
@@ -281,13 +284,22 @@ def main() -> None:
     model = model.to(device)
     anchor_time = np.load(processed / "anchor_time.npy", mmap_mode="r")
     anchor_bar = np.load(processed / "anchor_bar.npy", mmap_mode="r")
+    bar_timestamp = np.load(processed / "timestamps.npy", mmap_mode="r")
     liquidity_all = np.load(processed / "liquidity_5d.npy", mmap_mode="r")
     validation_indices = np.load(processed / "validation_indices.npy")
     holdout_indices = np.load(processed / "holdout_indices.npy")
+    primary = int(config["data"]["primary_horizon_index"])
+    universe_size = min(
+        int(config["portfolio"]["universe_size"]),
+        len(config["source"]["symbols"]),
+    )
     evaluation = np.unique(np.concatenate([validation_indices, holdout_indices]))
     evaluation_dates = pd.to_datetime(anchor_time[evaluation], unit="ms", utc=True)
     evaluation = evaluation[(evaluation_dates >= "2026-07-01") & (evaluation_dates.hour == 23)]
-    primary = int(config["data"]["primary_horizon_index"])
+    evaluation_target_mask = np.load(processed / "target_masks.npy", mmap_mode="r")
+    evaluation = evaluation[
+        evaluation_target_mask[evaluation][:, :, primary].sum(axis=1) >= universe_size
+    ]
     target_scale = float(read_json(processed / "stats.json")["target_scale"][primary])
     initial_equity = float(config["portfolio"]["initial_equity"])
     total_cost = (
@@ -295,9 +307,9 @@ def main() -> None:
         + float(config["portfolio"]["half_spread_bps"])
         + float(config["portfolio"]["impact_bps"])
     ) / 1e4
-    previous = np.zeros(len(config["source"]["symbols"]))
+    previous_weights = np.zeros(len(config["source"]["symbols"]))
+    last_realized_returns = np.zeros(len(config["source"]["symbols"]))
     equity = initial_equity
-    last_realized_returns = np.zeros(len(previous))
     ledger = []
     update_records = []
     pending_update = None
@@ -355,10 +367,13 @@ def main() -> None:
         dataset = R2Dataset(processed, np.asarray([index]), primary, training=False)
         prediction = predict_row(model, dataset, index, device)
         liquidity = liquidity_all[index]
-        weights, drifted_previous, lp_status = lp_decide(
+        drifted_previous = previous_weights * (1.0 + np.nan_to_num(last_realized_returns))
+        drift_scale = float(np.abs(drifted_previous).sum())
+        drifted_previous = drifted_previous / drift_scale if drift_scale > 1e-12 else drifted_previous
+        weights, _, lp_status = lp_decide(
             prediction,
             liquidity,
-            previous,
+            drifted_previous,
             config,
             target_scale,
         )
@@ -373,12 +388,14 @@ def main() -> None:
         net = price_return + funding_return - fee - spread - impact
         previous_equity = equity
         equity *= 1.0 + net
-        previous = weights
+        previous_weights = weights
         last_realized_returns = np.nan_to_num(target)
         ledger.append(
             {
                 "anchor_timestamp": timestamp,
-                "entry_timestamp": pd.Timestamp(int(anchor_bar[index] + 1), unit="ms", tz="UTC"),
+                "entry_timestamp": pd.Timestamp(
+                    int(bar_timestamp[int(anchor_bar[index]) + 1]), unit="ms", tz="UTC"
+                ),
                 "anchor_index": int(index),
                 "price_return": price_return,
                 "funding_return": funding_return,

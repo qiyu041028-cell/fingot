@@ -20,7 +20,8 @@ dependencies = [
 [project.optional-dependencies]
 gpu = ["torch>=2.1"]
 data = ["requests>=2.31"]
-dev = ["pytest>=7", "jupyter>=1.0", "nbconvert>=7"]
+figures = ["cairosvg>=2.7"]
+dev = ["pytest>=7", "jupyter>=1.0", "nbconvert>=7", "cairosvg>=2.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

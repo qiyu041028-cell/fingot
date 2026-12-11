@@ -11,8 +11,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULT_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_walk_v9"
-INITIAL_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model"
+RESULT_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_walk_v10"
+INITIAL_DIR = ROOT / "artifacts/r2/rolling/round10_weekly_causal_v17/initial_model"
 
 
 def test_release_config_is_portable_and_offline() -> None:
@@ -43,12 +43,12 @@ def test_frozen_initial_model_contract() -> None:
     assert not history.empty
 
 
-def test_rolling_v9_account_and_updates() -> None:
+def test_rolling_v10_account_and_updates() -> None:
     summary = json.loads((RESULT_DIR / "rolling_summary.json").read_text())
     ledger = pd.read_parquet(RESULT_DIR / "continuous_ledger.parquet")
     assert len(summary["updates"]) == 23
     assert all(row["success"] for row in summary["updates"])
-    assert summary["ledger_rows"] == 161
+    assert summary["ledger_rows"] == 159
     assert bool(ledger["lp_solved"].all())
     assert np.allclose(
         ledger["previous_equity"] * (1 + ledger["net_return"]),
@@ -70,8 +70,8 @@ def test_rolling_v9_account_and_updates() -> None:
 def test_release_manifest_files_exist_and_match() -> None:
     manifest_path = ROOT / "results/MANIFEST.json"
     manifest = json.loads(manifest_path.read_text())
-    assert manifest["release"] == "v1.0.0"
-    assert manifest["variant"] == "round10_weekly_causal_walk_v9"
+    assert manifest["release"] == "v1.0.1"
+    assert manifest["variant"] == "round10_weekly_causal_walk_v10"
     assert len(manifest["files"]) >= 80
     for item in manifest["files"]:
         path = ROOT / item["path"]
@@ -83,6 +83,7 @@ def test_release_manifest_files_exist_and_match() -> None:
 def test_release_figures_and_notebook_are_valid() -> None:
     for path in (
         ROOT / "results/figures/architecture.png",
+        ROOT / "results/figures/architecture.svg",
         ROOT / "results/figures/rolling_dashboard.png",
         ROOT / "notebooks/fingot_walkthrough.ipynb",
     ):
