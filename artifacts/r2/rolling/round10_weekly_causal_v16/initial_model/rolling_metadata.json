@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-12-10T16:10:33.346373+00:00",
+  "train_rows": 4649,
+  "validation_rows": 58,
+  "device": "cuda",
+  "best_epoch": 1,
+  "epochs_ran": 12,
+  "stage_results": {
+    "prediction": {
+      "best_stage_epoch": 1,
+      "best_selection_score": -0.06784701695621351,
+      "epochs_ran": 7
+    },
+    "economic_finetune": {
+      "best_stage_epoch": 1,
+      "best_selection_score": -4.622680584954524,
+      "epochs_ran": 5
+    }
+  },
+  "training_wall_seconds": 147.862215,
+  "checkpoint": "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model/model.pt"
+}

@@ -1,0 +1,184 @@
+project:
+  name: FinGOT-R2
+  seed: 42
+  device: cuda
+
+source:
+  root: "."
+  price_dir: "data/okx_swap/price_50_24m_risk_complete"
+  risk_dir: "data/okx_swap/risk_50_24m"
+  increment_dir: "data/okx_r3_increment"
+  symbols:
+    - BTC-USDT-SWAP
+    - ETH-USDT-SWAP
+    - SOL-USDT-SWAP
+    - XRP-USDT-SWAP
+    - DOGE-USDT-SWAP
+    - ADA-USDT-SWAP
+    - AVAX-USDT-SWAP
+    - LINK-USDT-SWAP
+    - DOT-USDT-SWAP
+    - LTC-USDT-SWAP
+    - BCH-USDT-SWAP
+    - UNI-USDT-SWAP
+    - AAVE-USDT-SWAP
+    - ATOM-USDT-SWAP
+    - TRX-USDT-SWAP
+    - ETC-USDT-SWAP
+    - XLM-USDT-SWAP
+    - NEAR-USDT-SWAP
+    - FIL-USDT-SWAP
+    - OP-USDT-SWAP
+    - ARB-USDT-SWAP
+    - APT-USDT-SWAP
+    - SUI-USDT-SWAP
+    - INJ-USDT-SWAP
+    - PEPE-USDT-SWAP
+    - SHIB-USDT-SWAP
+    - BONK-USDT-SWAP
+    - WIF-USDT-SWAP
+    - FLOKI-USDT-SWAP
+    - ALGO-USDT-SWAP
+    - GRT-USDT-SWAP
+    - CRV-USDT-SWAP
+    - COMP-USDT-SWAP
+    - SNX-USDT-SWAP
+    - SAND-USDT-SWAP
+    - MANA-USDT-SWAP
+    - AXS-USDT-SWAP
+    - DYDX-USDT-SWAP
+    - FET-USDT-SWAP
+    - ENS-USDT-SWAP
+    - LDO-USDT-SWAP
+    - IMX-USDT-SWAP
+    - STX-USDT-SWAP
+    - SEI-USDT-SWAP
+    - TIA-USDT-SWAP
+    - JUP-USDT-SWAP
+    - PYTH-USDT-SWAP
+    - ONDO-USDT-SWAP
+    - WLD-USDT-SWAP
+    - ORDI-USDT-SWAP
+
+data:
+  bar_minutes: 5
+  context_bars: 24
+  horizons_hours: [4, 12, 24, 72]
+  primary_horizon_index: 2
+  anchor_stride_bars: 12
+  train_stride_hours: 2
+  evaluation_stride_hours: 24
+  warmup_days: 30
+  graph_hours: 168
+  splits:
+    train: ["2024-11-01", "2026-07-01"]
+    validation: ["2026-07-01", "2026-10-01"]
+    holdout: ["2026-10-01", "2026-12-09"]
+  tokenizer:
+    codebook_1: 32
+    codebook_2: 16
+    batch_size: 8192
+
+model:
+  hidden_dim: 96
+  temporal_layers: 1
+  global_layers: 2
+  attention_heads: 4
+  dropout: 0.10
+  operator_dim: 16
+  dynamic_iterations: 2
+  state_width: 16
+  predict_funding: true
+  horizon_count: 4
+  prior_gate_init: 1.0
+  residual_gate_init: 0.05
+  residual_scale_max: 0.08
+  r3_hidden_dim: 64
+  r3_global_layers: 2
+
+training:
+  staged_training: true
+  funding_weight: 0.50
+  spo_weight: 20.0
+  spo_max_turnover: 0.75
+  epochs: 30
+  patience: 8
+  batch_size: 32
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  grad_clip: 1.0
+  warmup_epochs: 3
+  horizon_loss_weights: [0.5, 0.75, 2.0, 0.75]
+  nll_weight: 0.05
+  mse_weight: 0.20
+  relative_weight: 0.75
+  rank_weight: 0.35
+  economic_weight: 2.0
+  economic_cost: 0.0012
+  rank_threshold: 0.15
+  prediction_epochs: 16
+  prediction_patience: 6
+  prediction_learning_rate: 0.00025
+  prediction_weight_decay: 0.02
+  prediction_nll_weight: 0.02
+  prediction_mse_weight: 0.15
+  prediction_relative_weight: 0.30
+  prediction_rank_weight: 0.50
+  economic_finetune_epochs: 10
+  economic_finetune_patience: 4
+  economic_finetune_learning_rate: 0.00008
+  economic_finetune_weight_decay: 0.02
+  economic_finetune_nll_weight: 0.01
+  economic_finetune_mse_weight: 0.08
+  economic_finetune_relative_weight: 0.15
+  economic_finetune_rank_weight: 0.65
+  economic_finetune_economic_weight: 0.10
+  primary_horizon_weight: 2.0
+  selection_metric: "validation_net_sharpe"
+  r3_learning_rate: 0.0003
+  r3_batch_size: 32
+  r3_epochs: 80
+  r3_patience: 15
+  r3_economic_weight: 2.5
+  r3_regression_weight: 0.10
+  r3_rank_weight: 0.50
+
+portfolio:
+  initial_equity: 100000.0
+  target_gross: 1.0
+  max_asset_weight: 0.10
+  max_net_weight: 0.10
+  long_short_quantile: 0.20
+  universe_size: 30
+  turnover_buffer: 0.03
+  min_net_edge: 0.0002
+  fee_bps: 5.0
+  half_spread_bps: 2.0
+  impact_bps: 5.0
+  max_gross: 1.0
+
+optimizer:
+  max_turnover: 0.75
+
+paths:
+  processed_dir: "artifacts/r2/processed_extended"
+  llm_dir: "artifacts/r2/llm"
+  runs_dir: "artifacts/r2/runs"
+  final_dir: "artifacts/r2/final"
+  reports_dir: "reports"
+  figures_dir: "reports/r2_figures"
+
+llm:
+  enabled: false
+  model: "gpt-6-luna"
+  base_url: "https://api.tsingyanee.com/v1"
+  max_output_tokens: 8000
+  reasoning_effort: "low"
+  timeout_sec: 180
+
+
+
+
+
+
+

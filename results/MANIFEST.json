@@ -1,0 +1,411 @@
+{
+  "release": "v1.0.0",
+  "variant": "round10_weekly_causal_walk_v9",
+  "files": [
+    {
+      "path": "configs/r2_round10_spo.yaml",
+      "bytes": 4104,
+      "sha256": "6ff97cdd760a580b7dd06de291595ed9ac409b396df1488aba3d1f501e300906"
+    },
+    {
+      "path": "artifacts/r2/llm/program_round8_insession.json",
+      "bytes": 62659,
+      "sha256": "3a4ad8a1d15585fc1db1afb93c3819f35587abb593e6f19ff239e6783a3df237"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model/model.pt",
+      "bytes": 1427403,
+      "sha256": "c6781423f1e1612d57a5a01e2af133d211456c0db2bdfbf1f60aff0f2126a9bc"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model/stats.json",
+      "bytes": 5635,
+      "sha256": "ea1d959a692e0325e70e757880903c8e6b930cf7da8078550d339918ebd74c41"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model/tokenizer.json",
+      "bytes": 40590,
+      "sha256": "7d39c6039af0b54554e208380fac5547b249dbd580b1016775a48972f96498b1"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_v16/initial_model/training_history.csv",
+      "bytes": 4037,
+      "sha256": "cc4c520820bb855cb4e6b062669381181524b33554a62bd9e4f16409f949a0b2"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/rolling_summary.json",
+      "bytes": 19765,
+      "sha256": "48d164e84699be243768231a9a0b5699f9e8e2c28b9d9f96f3efad3fa663de17"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/continuous_ledger.parquet",
+      "bytes": 27178,
+      "sha256": "66dafa1bd02d1726b058932078792e7224cd09ffffa0dfb79cca910d648ae224"
+    },
+    {
+      "path": "scripts/r10_rolling_walkforward.py",
+      "bytes": 19603,
+      "sha256": "c545c5220e520ac61e67cbeb565b8e3e54959f85d62c9f91ea06450e9f1e4064"
+    },
+    {
+      "path": "scripts/make_release_assets.py",
+      "bytes": 14771,
+      "sha256": "bd609519a6eb0ece302e9de6de2e44c1605ff4dbfa793c810894b2789c1afb3e"
+    },
+    {
+      "path": "results/figures/architecture.png",
+      "bytes": 502375,
+      "sha256": "a1604743aff0bd719068ea92fa11d09e4bb7c743c3f4e72a70c34308ed05321c"
+    },
+    {
+      "path": "results/figures/rolling_dashboard.png",
+      "bytes": 523168,
+      "sha256": "77e446cb63e40b950e4c2b9dae1ec5a7402fee6c7b0c160f3575882d407c4b28"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260703_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "2a5bc792d870a91386c26c72071296194cd1dc6a67f6409ddbbade9c07af335c"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260710_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "e464930bc38662016ed25d3542827106dab40fda70b7eb7cd69920487ad7f51f"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260717_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "cfeb0ee65a4e980ee52dc0092f0bb758a62faaf0bcb31e49c811343f0eec34cd"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260724_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "8a5438bf5a4f3e7b19b2dfaedd462df170a50a877eb02fa1edf36789bc00d24c"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260731_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "3d3e5e45cfba32d8d338c1fc2223a9331184b8ea454c5314f1427755093d01fc"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260807_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "789d91d870d7909bac7a134d304ffa99966e9f0fdb59e9a49b4808e6c3ea56a6"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260814_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "302936fb38cc8f8a26c6d2c3c98b4a80a11f4a9b768e30a6d9edd4c014444344"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260821_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "4817d1485ac8ddd28e2b5e643505af504f902733cd92b93244cb6d4da653fd11"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260828_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "01cb44790d4d62c6f65e59f4a7ea44c28b6b0f3bcf70cdf1d360e9ab5c4336db"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260904_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "71ead8043817b8ad84ddba302773033d755314fbda14f567bd19e49bd7adf59c"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260911_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "7eba38270ce4985277189b52efa0b224f98c0d0e7193f7e018a846c2cdab5065"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260918_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "4c0daba91c6b78b50ff304bdf975a3aebb16d660fa2f062c2da42b55147d5d02"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260925_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "b2e9e3c8768ad82de6a010a24aaf6ce43bc7609d56e72d9607d31652d490c896"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261002_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "d29179f75e2618d3ccf185000cc7ee06a7511d4858b1f294c9e21ace3fb9c0e4"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261009_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "d712facb923b6678644773785dc65e7d5ef5b79c132316b5eb59a924da73c3a0"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261016_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "1e4830f11addcae5ffe338e24e8fa0a13704d02798804e0a5d3c37d6f8475eea"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261023_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "dfa658f78c8c18e511b12e25c6d0be4530499367a2d033a36414bc07f08bb488"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261030_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "e632205b368e735fca201dc54750104f5a909b7e7925a91b97375fd5dc79b91e"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261106_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "901d0f111dea5371a04ebc7b1e8e0ff4f79aafd08a1ab619037434f5b407d614"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261113_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "bc5431cac2b8f3e5a28472c1cee620259e9362a68538561351ba5a483b7b9d99"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261120_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "d0cb115329db0ae6f4c2ae9d6fe49e1f0806d8e1e7fc883213210359143d17d6"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261127_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "36447bcabcc4e0f28fcb866ef4e05c3a7975468f59f6c97757ec15a96d361ffd"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261204_0000/model.pt",
+      "bytes": 1427403,
+      "sha256": "f9b6e926c1bdd351eaaa06f1e9ea68637812c8c65ba188c39c2542f6c82a602b"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260703_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "1b21e06a43183ccef23ed37329bda43d486a994ede1fe7c52af2d4d15e501e6d"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260710_0000/rolling_metadata.json",
+      "bytes": 588,
+      "sha256": "796d652b2b6c933d63d3e021798429892171081f7fd3c51036b3b0bcf3a6cc08"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260717_0000/rolling_metadata.json",
+      "bytes": 588,
+      "sha256": "d7be89ab22f1b54e7f6fa6199e84c694e25d5424a54d3aedf139ad0162655f69"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260724_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "d8a2610b462ace5b4fdfc9a9cc32658008ac0db9f6af3d6a5dfc0e5766d3c88b"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260731_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "f46dcd0000114ca69605ddfb5e82af8675626ebc79b3f81c5a181004300ed788"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260807_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "470b03424128c5e2c0acdacca6b4d148962656a49e13cecf7e0f193d209cb00b"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260814_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "5e944f6b89db7ffdfaed063196c04b982355bb0e2da3b2eaf1f31566dc394569"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260821_0000/rolling_metadata.json",
+      "bytes": 586,
+      "sha256": "019b24978a82ba6e64bea9faf8d79e75f716437ef60ee35a2e58294083b7cbf1"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260828_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "124cb7bdf02076344a2fd79386265beb1138d5aaad5b785c5e5c1c7d56badbef"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260904_0000/rolling_metadata.json",
+      "bytes": 583,
+      "sha256": "df846580abf8ee5cebd827d02eb5c722f7d839dc2461ffae136fac3d11aa299c"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260911_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "df48ba2b9c68121e80813bb480dceef44c855ae1fb4adefe384894a6664aef1d"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260918_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "dd4dab935aef82c6223f5841cb12a5bbddec644488e990329f0c8cf4415d60fa"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260925_0000/rolling_metadata.json",
+      "bytes": 586,
+      "sha256": "b6a4e177e0b25e56ef8e6d278fae297cd430aea6630d042424660067e91bc7d5"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261002_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "3c46c05d7a9251d2775e52f39b3b73a3ccd49c5acf6b9a531615ef5466454886"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261009_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "fb7f03453b5249bf2f7dc48048ffadd855871901189135bbb711863c7b3faf83"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261016_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "5d9ad63fe7872aa8c64aa1a8bdd5e11ef1ec6e152ea4235c9836448ce493796f"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261023_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "6a77057fee623a50738c294cb1f504000d80dddee357bda26be0eb287bd41e09"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261030_0000/rolling_metadata.json",
+      "bytes": 585,
+      "sha256": "15a240854499773912226114b39272bb83047edda55ce0b87a8890e556ce0342"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261106_0000/rolling_metadata.json",
+      "bytes": 587,
+      "sha256": "f6c1c32affe4ebf222d53ce6562f386e4095a50d034c35d6ca5d2214b9409a2a"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261113_0000/rolling_metadata.json",
+      "bytes": 584,
+      "sha256": "3fcbaca7be9d4f3772e11fed0742e4f40b1dc9f7683d0b98fe689fbf0efb2912"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261120_0000/rolling_metadata.json",
+      "bytes": 584,
+      "sha256": "b04642c23338bd61a640d09c669cd6556d62d7c0905954a4cb3aa25dad139fb6"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261127_0000/rolling_metadata.json",
+      "bytes": 584,
+      "sha256": "58a603bf76efaa1d51bdb71defc77565c8c9a8d641c5c8074e69b805a83e8150"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261204_0000/rolling_metadata.json",
+      "bytes": 584,
+      "sha256": "bcc771f426af30ab16657018c4fe57086c9394b9d202d7bc7830611d46caa0c9"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260703_0000/training_history.csv",
+      "bytes": 2610,
+      "sha256": "54d5478cab3f4c473ae26464b18a0cd98dd814e52058b3c2115dbe73b43dc1b5"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260710_0000/training_history.csv",
+      "bytes": 2605,
+      "sha256": "c29440086427564fe7958f7a0cfd4e7ba686d8ebe60c4bc31851ef85082fe45f"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260717_0000/training_history.csv",
+      "bytes": 2624,
+      "sha256": "a45bdf1a860a09984d4ea482e7c51b65d152d8c5412c488e141a789b29666713"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260724_0000/training_history.csv",
+      "bytes": 2249,
+      "sha256": "10e49ca00d3a568fec7a17d49f31e031e7fe61f959c6f14c4131dfd815ac2a5c"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260731_0000/training_history.csv",
+      "bytes": 2600,
+      "sha256": "8e1ce2426c88e4a5285f670b49f6d1bf6fa8fc8abbed1147aeb57f6702c86e1f"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260807_0000/training_history.csv",
+      "bytes": 2609,
+      "sha256": "9e67bfcbd1a854da7f75af7b6587442190e984a0e3daaf2b0147415a593a0132"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260814_0000/training_history.csv",
+      "bytes": 2268,
+      "sha256": "5ea7a048586f4ba25dc8080df9b602fbcfb34f406f0240e3a4cf835bc0c10106"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260821_0000/training_history.csv",
+      "bytes": 2875,
+      "sha256": "4f080d50bd9e0b8f641ffc72fff5d032e5ff432fdd9019b0b5e749fb0531e646"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260828_0000/training_history.csv",
+      "bytes": 2584,
+      "sha256": "aa02656428901b4529964fb847e33a631d2b3983446dbc1fe46591a789e32fd8"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260904_0000/training_history.csv",
+      "bytes": 2215,
+      "sha256": "cc72a68a5e8624b508d974c93ce59d23b4a5505dd54c0f2d622ff7affed1ee6d"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260911_0000/training_history.csv",
+      "bytes": 2504,
+      "sha256": "38c8be39107deecdc210e6c9af1e515600ea5351c5edfed8621cb0a95a2d1232"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260918_0000/training_history.csv",
+      "bytes": 2581,
+      "sha256": "17213504925a948b3671ddf95adecf2a7f35211e46d4177ab7b94ef2eb3b077e"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20260925_0000/training_history.csv",
+      "bytes": 2583,
+      "sha256": "23b7941157e43bebaa375e10f61f399127fe2f96f34d365867f4aab8de28fff8"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261002_0000/training_history.csv",
+      "bytes": 2211,
+      "sha256": "c95e1f3e44e89d0d1f7bdccff50d932a48b8fe527173a6516dd379e50edfe1a5"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261009_0000/training_history.csv",
+      "bytes": 2861,
+      "sha256": "c5fe0b18d18f1aea9a3c6966afbbd3546422b9d2c1bdff94da1fb34ccb4bf500"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261016_0000/training_history.csv",
+      "bytes": 2868,
+      "sha256": "c1da0f573548cb26b5cf6ad0113293b43c6e5f03823be8e32c3e7b8651d15ea4"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261023_0000/training_history.csv",
+      "bytes": 2502,
+      "sha256": "32441e359b6f96f75f687ec84ba9fe3fd24825c91ad3a3809ee5577a8d03c5d3"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261030_0000/training_history.csv",
+      "bytes": 2863,
+      "sha256": "ba5ca3d3495045bbee1ae9a3e2653af2e118749fb1c85effb15aceb2c9898719"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261106_0000/training_history.csv",
+      "bytes": 2873,
+      "sha256": "b77048ad19ea7c7d5183c67b909ca053fec32e9cb43fd4bcf6a53be025451163"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261113_0000/training_history.csv",
+      "bytes": 2596,
+      "sha256": "acf3750cc48f0271ad75d69d5357a5c2f682ecf5e120a183cb1850af5be072da"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261120_0000/training_history.csv",
+      "bytes": 2829,
+      "sha256": "89f33f4f071b2a404c0b64d918ab64d8b9f181463ce36ef470929855a2fd75b6"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261127_0000/training_history.csv",
+      "bytes": 2845,
+      "sha256": "92b16dd70ff456e98de4a5baac5a2e93517cca27b1a5f17c7ef0f0f42b443592"
+    },
+    {
+      "path": "artifacts/r2/rolling/round10_weekly_causal_walk_v9/update_20261204_0000/training_history.csv",
+      "bytes": 2841,
+      "sha256": "4bcfa1f246f7ed59b1eecc9fbe714f0fb4e19a35b8fc307d8a8d570c5c881398"
+    }
+  ]
+}
