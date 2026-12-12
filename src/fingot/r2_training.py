@@ -14,7 +14,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
 from .r2_model import R2GraphOperatorTransformer
-from .portfolio_optimizer import optimize_portfolio
+from .portfolio_optimizer import optimize_portfolio, drift_weights, lp_decide
 from .spo import SPOPlusSurrogate, spo_plus_value_and_gradient
 from .utils import seed_everything, utc_now, write_json
 
@@ -39,11 +39,20 @@ class R2Dataset(Dataset):
         self.residual = np.load(self.processed_dir / "residual.npy", mmap_mode="r")
         self.target = np.load(self.processed_dir / "targets.npy", mmap_mode="r")
         self.target_mask = np.load(self.processed_dir / "target_masks.npy", mmap_mode="r")
-        self.node_mask = np.load(self.processed_dir / "node_mask.npy", mmap_mode="r")
+        self.node_mask = np.load(self.processed_dir / "causal_node_mask.npy", mmap_mode="r")
+        self.trade_mask = np.load(self.processed_dir / "causal_trade_mask.npy", mmap_mode="r")
         self.anchor_time = np.load(self.processed_dir / "anchor_time.npy", mmap_mode="r")
         self.liquidity = np.load(self.processed_dir / "liquidity_5d.npy", mmap_mode="r")
+        pretrade_path = self.processed_dir / "pretrade_returns.npy"
+        self.pretrade = np.load(pretrade_path, mmap_mode="r") if pretrade_path.exists() else None
         self.funding_cumulative = np.load(
             self.processed_dir / "funding_cumulative.npy", mmap_mode="r"
+        )
+        funding_cashflow_path = self.processed_dir / "funding_cashflows.npy"
+        self.funding_cashflows = (
+            np.load(funding_cashflow_path, mmap_mode="r")
+            if funding_cashflow_path.exists()
+            else None
         )
         self.anchor_bar = np.load(self.processed_dir / "anchor_bar.npy", mmap_mode="r")
 
@@ -64,11 +73,15 @@ class R2Dataset(Dataset):
             "code1": torch.from_numpy(self.code1[index].astype(np.int64)),
             "code2": torch.from_numpy(self.code2[index].astype(np.int64)),
             "residual": torch.from_numpy(self.residual[index].astype(np.float32)),
+            **({"pretrade": torch.from_numpy(self.pretrade[index].copy())} if self.pretrade is not None else {}),
             "target": torch.from_numpy(self.target[index].astype(np.float32)),
             "target_mask": torch.from_numpy(self.target_mask[index].astype(bool)),
-            "node_mask": torch.from_numpy(self.node_mask[index, :, self.primary].astype(bool)),
+            "node_mask": torch.from_numpy(self.node_mask[index].astype(bool)),
+            "trade_mask": torch.from_numpy(self.trade_mask[index].astype(bool)),
             "funding": torch.from_numpy(
-                (self.funding_cumulative[exit_] - self.funding_cumulative[entry]).astype(np.float32)
+                self.funding_cashflows[index].astype(np.float32)
+                if self.funding_cashflows is not None
+                else (self.funding_cumulative[exit_] - self.funding_cumulative[entry]).astype(np.float32)
             ),
             "index": torch.tensor(index, dtype=torch.long),
             "liquidity": torch.from_numpy(self.liquidity[index].astype(np.float32)),
@@ -150,6 +163,7 @@ def predict(
         "got": [],
         "target": [],
         "target_mask": [],
+            "trade_mask": [],
         "funding": [],
         "index": [],
         "funding_prediction": [],
@@ -171,6 +185,7 @@ def predict(
             outputs["got"].append(result["got_residual"].cpu().numpy())
             outputs["target"].append(batch["target"].numpy())
             outputs["target_mask"].append(batch["target_mask"].numpy())
+            outputs["trade_mask"].append(batch["trade_mask"].numpy())
             outputs["funding"].append(batch["funding"].numpy())
             outputs["index"].append(batch["index"].numpy())
             if "funding_prediction" in result:
@@ -194,11 +209,7 @@ def _economic_score(
     score_name = "mu"
     primary_score = prediction[score_name][:, :, primary_horizon]
     liquidity = np.load(processed_dir / "liquidity_5d.npy", mmap_mode="r")[indices]
-    funding_cumulative = np.load(processed_dir / "funding_cumulative.npy", mmap_mode="r")
     anchor_time = np.load(processed_dir / "anchor_time.npy", mmap_mode="r")[indices]
-    anchor_bar = np.load(processed_dir / "anchor_bar.npy", mmap_mode="r")[indices]
-    timestamps = np.load(processed_dir / "timestamps.npy", mmap_mode="r")
-    index_by_time = {int(ts): i for i, ts in enumerate(timestamps)}
     portfolio = config["portfolio"]
     cost = (
         float(portfolio["fee_bps"])
@@ -210,10 +221,32 @@ def _economic_score(
     turnovers = []
     fractions = []
     dates = []
+    use_lp = config["training"].get("lp_validation", False)
+    if use_lp:
+        pretrade = np.load(processed_dir / "pretrade_returns.npy", mmap_mode="r")[indices]
+        scale = json.loads((processed_dir / "stats.json").read_text())["target_scale"][primary_horizon]
+        decision_previous = previous.copy()
     for i, anchor in enumerate(indices):
+        if use_lp:
+            signals = {key: prediction[key][i:i+1] for key in ("mu", "funding_prediction", "trade_mask")}
+            weights, _, status = lp_decide(signals, liquidity[i], decision_previous, config, scale)
+            if not status["solved"]:
+                raise RuntimeError(f"Validation LP failed: {status}")
+            turnover = float(np.abs(weights - previous).sum())
+            cash = -float(weights @ np.nan_to_num(prediction["funding"][i])) - cost * turnover
+            settled = np.nan_to_num(target[i])
+            net = float(weights @ settled) + cash
+            marked = np.nan_to_num(pretrade[i])
+            decision_previous = drift_weights(weights, marked, float(weights @ marked) + cash)
+            previous = drift_weights(weights, settled, net)
+            returns.append(net)
+            turnovers.append(turnover)
+            fractions.append(float(np.abs(weights).sum() / 2))
+            dates.append(pd.Timestamp(int(anchor_time[i]), unit="ms", tz="UTC") + pd.Timedelta(minutes=10))
+            continue
         # Select the diagnostic universe from decision-time liquidity only;
         # future-label availability cannot influence model selection.
-        valid = np.isfinite(liquidity[i]) & np.isfinite(primary_score[i])
+        valid = prediction["trade_mask"][i] & np.isfinite(liquidity[i]) & np.isfinite(primary_score[i])
         valid_ids = np.flatnonzero(valid)
         if len(valid_ids) < 8:
             continue
@@ -227,16 +260,14 @@ def _economic_score(
         weights[long] = 0.5 / k
         weights[short] = -0.5 / k
         turnover = float(np.abs(weights - previous).sum())
-        entry = int(anchor_bar[i]) + 1
-        exit_ = entry + int(config["data"]["horizons_hours"][primary_horizon]) * 12
-        funding_rate = funding_cumulative[exit_] - funding_cumulative[entry]
-        fund_pnl = -float(weights @ funding_rate)
-        net = float(weights @ np.nan_to_num(target[i])) + fund_pnl - cost * turnover
+        fund_pnl = -float(weights @ np.nan_to_num(prediction["funding"][i]))
+        asset_returns = np.nan_to_num(target[i])
+        net = float(weights @ asset_returns) + fund_pnl - cost * turnover
         returns.append(net)
         turnovers.append(turnover)
         fractions.append(float(np.abs(weights).sum() / 2.0))
         dates.append(pd.Timestamp(int(anchor_time[i]), unit="ms", tz="UTC") + pd.Timedelta(minutes=5))
-        previous = weights
+        previous = weights * (1.0 + asset_returns) / (1.0 + net)
     values = np.asarray(returns)
     if not len(values):
         return {"sharpe": 0.0, "mean_net_bp": 0.0, "coverage": 0.0}
@@ -271,11 +302,16 @@ def _rank_ic(score: np.ndarray, target: np.ndarray, mask: np.ndarray) -> float:
     return float(np.mean(values)) if values else 0.0
 
 
-def _drifted_weights(previous: torch.Tensor, asset_returns: torch.Tensor) -> torch.Tensor:
+def _drifted_weights(
+    previous: torch.Tensor,
+    asset_returns: torch.Tensor,
+    period_net: torch.Tensor | float = 0.0,
+) -> torch.Tensor:
     returns = torch.nan_to_num(asset_returns, nan=0.0, posinf=0.0, neginf=0.0)
-    drifted = previous * (1.0 + returns)
-    scale = drifted.abs().sum().clamp_min(1e-12)
-    return drifted / scale
+    equity_return = 1.0 + torch.as_tensor(period_net, device=previous.device)
+    if not torch.isfinite(equity_return) or equity_return <= 0.0:
+        raise ValueError("Invalid portfolio equity after settlement")
+    return previous * (1.0 + returns) / equity_return
 
 
 def _prediction_metrics(prediction: dict[str, np.ndarray]) -> dict[str, Any]:
@@ -343,6 +379,8 @@ def train_staged_model(
     anchor_time = np.load(processed_dir / "anchor_time.npy", mmap_mode="r")
     initial_state = copy.deepcopy(model.state_dict())
     torch.save({"state_dict": initial_state, "seed": seed}, run_dir / "initial_model.pt")
+    training_lp_retries = 0
+    execution_cost = sum(float(config["portfolio"][key]) for key in ("fee_bps", "half_spread_bps", "impact_bps")) / 1e4
     history: list[dict[str, Any]] = []
     gradient_history: list[dict[str, Any]] = []
     component_history: list[dict[str, Any]] = []
@@ -360,9 +398,13 @@ def train_staged_model(
             weight_decay=float(training[f"{stage_name}_weight_decay"]),
         )
         if stage_name == "economic_finetune":
-            economic_indices = indices[
-                pd.to_datetime(anchor_time[indices], unit="ms", utc=True).hour == 23
+            train_indices = train_dataset.indices
+            economic_indices = train_indices[
+                pd.to_datetime(anchor_time[train_indices], unit="ms", utc=True).hour == 23
             ]
+            if np.intersect1d(economic_indices, validation_dataset.indices).size:
+                raise ValueError("Economic training overlaps validation")
+            np.save(run_dir / "economic_train_indices.npy", economic_indices)
             economic_train_dataset = R2Dataset(
                 processed_dir,
                 economic_indices,
@@ -410,6 +452,12 @@ def train_staged_model(
             epoch_gradients: dict[str, dict[str, float]] = {}
             epoch_economic_rows = 0
             previous_weights: torch.Tensor | None = None
+            last_realized_returns = torch.zeros(
+                len(config["source"]["symbols"]), device=device
+            )
+            last_lp_net = torch.zeros((), device=device)
+            execution_previous = torch.zeros_like(last_realized_returns)
+            reject_epoch = False
             for batch in stage_train_loader:
                 local = batch["local"].to(device)
                 state = batch["state"].to(device)
@@ -422,6 +470,7 @@ def train_staged_model(
                 node_mask = batch["node_mask"].to(device)
                 is_rebalance = batch["is_rebalance"].to(device)
                 liquidity = batch["liquidity"].to(device)
+                causal_trade_mask = batch["trade_mask"].to(device)
                 funding = torch.nan_to_num(batch["funding"].to(device), nan=0.0)
                 spo_gradient = None
                 output = model(local, state, graph, code1, code2, residual, node_mask)
@@ -468,6 +517,11 @@ def train_staged_model(
                         )
                         * 1e4
                     )
+                    if model.conditional_fusion:
+                        valid_cost = node_mask & torch.isfinite(batch["funding"].to(device))
+                        funding_loss = 100 * nn.functional.smooth_l1_loss(
+                            output["funding_prediction"][valid_cost], funding[valid_cost], beta=.0003
+                        )
                     weighted_losses["funding"] = funding_loss
                 if stage_name == "economic_finetune" and bool(is_rebalance.any()):
                     epoch_economic_rows += int(is_rebalance.sum().item())
@@ -477,8 +531,7 @@ def train_staged_model(
                     spo_decision_rows = []
                     spo_tradable_rows = []
                     spo_forced_zero_rows = []
-                    spo_solver_failures = 0
-                    last_realized_returns = torch.zeros(target.shape[1], device=target.device)
+                    spo_turnover_caps = []
                     universe_size = min(int(config["portfolio"]["universe_size"]), target.shape[1])
                     spo_previous_weights = (
                         previous_weights.clone()
@@ -486,23 +539,26 @@ def train_staged_model(
                         else torch.zeros(target.shape[1], device=target.device)
                     )
                     for row in torch.nonzero(is_rebalance, as_tuple=False).reshape(-1):
-                        # Universe construction must not use future-label masks.
-                        base_mask = torch.isfinite(liquidity[row])
+                        # Decision-time market availability only; label_mask
+                        # can never select the tradable universe.
+                        base_mask = causal_trade_mask[row]
                         candidate_ids = torch.nonzero(base_mask, as_tuple=False).reshape(-1)
-                        top_ids = candidate_ids[
-                            torch.argsort(liquidity[row, candidate_ids], descending=True)[:universe_size]
-                        ]
+                        ranked_ids = candidate_ids[torch.argsort(liquidity[row, candidate_ids], descending=True)]
+                        top_ids = ranked_ids[:universe_size]
                         trade_mask = torch.zeros_like(base_mask)
                         trade_mask[top_ids] = True
                         drifted_previous = _drifted_weights(
                             spo_previous_weights,
                             last_realized_returns,
+                            last_lp_net,
                         )
                         prior_nonzero = drifted_previous.abs() > 1e-10
-                        # Prior non-top-30 holdings may be forced flat; they must
-                        # not become freely tradable merely because they exist.
-                        spo_tradable = trade_mask
-                        spo_forced_zero = prior_nonzero & ~trade_mask
+                        retained = trade_mask.clone()
+                        buffer = int(config["portfolio"].get("universe_retain_buffer", 0))
+                        if buffer:
+                            retained[ranked_ids[:universe_size + buffer]] = True
+                        spo_tradable = trade_mask | prior_nonzero
+                        spo_forced_zero = prior_nonzero & ~retained
                         row_score = output["mu_scaled"][row, :, primary]
                         row_target = torch.nan_to_num(target[row, :, primary])
                         high = torch.quantile(row_score[trade_mask].detach(), 0.8)
@@ -519,7 +575,7 @@ def train_staged_model(
                         if "funding_prediction" in output:
                             predicted_price_row = output["mu_scaled"][row, :, primary] * target_scale[primary]
                             predicted_net_row = predicted_price_row - output["funding_prediction"][row]
-                            decision = optimize_portfolio(
+                            inputs = (
                                 predicted_net_row.detach().cpu().numpy(),
                                 drifted_previous.detach().cpu().numpy(),
                                 spo_tradable.detach().cpu().numpy(),
@@ -527,12 +583,18 @@ def train_staged_model(
                                 float(config["portfolio"]["max_gross"]),
                                 0.0,
                                 float(training["economic_cost"]),
-                                float(training.get("spo_max_turnover", 0.75)),
-                                spo_forced_zero.detach().cpu().numpy(),
                             )
-                            spo_solver_failures += int(not decision.solved)
+                            forced = spo_forced_zero.detach().cpu().numpy()
+                            cap = float(training.get("spo_max_turnover", 0.75))
+                            decision = optimize_portfolio(*inputs, cap, forced)
+                            retry_cap = float(training.get("spo_feasible_max_turnover", cap))
+                            if not decision.solved and decision.status.startswith("2:") and retry_cap > cap:
+                                training_lp_retries += 1
+                                cap = retry_cap
+                                decision = optimize_portfolio(*inputs, cap, forced)
                             if not decision.solved:
                                 raise RuntimeError(f"Training LP failed: {decision.status}")
+                            spo_turnover_caps.append(cap)
                             lp_weights = torch.from_numpy(decision.weights).to(device)
                         else:
                             lp_weights = drifted_previous
@@ -542,8 +604,15 @@ def train_staged_model(
                         # Carry the actual post-decision LP target weights, not
                         # the diagnostic soft long/short economic weights.
                         spo_previous_weights = lp_weights.clone().detach()
-                        # The prior row's 24h label matures by the next decision.
-                        last_realized_returns = torch.nan_to_num(target[row, :, primary])
+                        # Mark the old book at decision time, then settle at the later fill.
+                        last_realized_returns = torch.nan_to_num(batch["pretrade"][row].to(device))
+                        lp_turnover = torch.abs(lp_weights - execution_previous).sum()
+                        cash = -(lp_weights * funding[row]).sum() - execution_cost * lp_turnover
+                        last_lp_net = (lp_weights * last_realized_returns).sum() + cash
+                        settled = torch.nan_to_num(target[row, :, primary])
+                        execution_previous = _drifted_weights(
+                            lp_weights, settled, (lp_weights * settled).sum() + cash
+                        )
                     economic_weights = torch.stack(economic_weights_rows)
                     trade_mask = torch.stack(trade_masks)
                     entering_weights = torch.stack(spo_decision_rows)
@@ -575,7 +644,7 @@ def train_staged_model(
                             float(config["portfolio"]["max_asset_weight"]),
                             float(config["portfolio"]["max_gross"]),
                             float(training["economic_cost"]),
-                            float(training.get("spo_max_turnover", 0.75)),
+                            spo_turnover_caps,
                             spo_forced_zero_mask,
                         )
 
@@ -587,7 +656,7 @@ def train_staged_model(
                     )
                 if stage_name == "prediction":
                     del component_losses["economic"]
-                if stage_name == "prediction" and stage_epoch == 1 and len(component_history) < 40:
+                if stage_name == "prediction" and stage_epoch == 1 and len(component_history) < 40 and not (training.get("daily_warm_start") and run_dir.name.startswith("update_")):
                     for name, loss in component_losses.items():
                         if name == "spo":
                             continue
@@ -623,14 +692,25 @@ def train_staged_model(
                 optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 preclip = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0e12))
+                if not np.isfinite(preclip) or not torch.isfinite(loss):
+                    if best_state is None:
+                        raise FloatingPointError(f"No valid {stage_name} checkpoint before nonfinite step")
+                    # Discard the entire partial epoch, never step on invalid gradients.
+                    write_json(run_dir / "nonfinite_step.json", {
+                        "stage": stage_name, "epoch": stage_epoch, "batch": len(losses) + 1,
+                        "loss": str(float(loss.detach())), "gradient_norm": str(preclip),
+                        "restored_epoch": best_stage_epoch,
+                    })
+                    reject_epoch = True
+                    break
                 postclip = float(torch.nn.utils.clip_grad_norm_(model.parameters(), float(training["grad_clip"])))
                 for name, parameter in model.named_parameters():
                     if parameter.grad is None:
                         continue
                     values = parameter.grad.detach()
                     entry = epoch_gradients.setdefault(name, {"l2": 0.0, "nonzero": 0.0, "elements": 0.0})
-                    entry["l2"] += float(values.square().sum().sqrt())
-                    entry["nonzero"] += float((values.abs() > 1e-12).sum())
+                    entry["l2"] += values.square().sum().sqrt()
+                    entry["nonzero"] += (values.abs() > 1e-12).sum()
                     entry["elements"] += float(values.numel())
                 optimizer.step()
                 losses.append(float(loss.detach()))
@@ -643,6 +723,8 @@ def train_staged_model(
                 if "spo" in component_losses:
                     component_epoch["spo"].append(float(component_losses["spo"].detach()))
 
+            if reject_epoch:
+                break
             validation_prediction = predict(model, validation_loader, device)
             prediction_metrics = _prediction_metrics(validation_prediction)
             primary_ics = np.asarray(
@@ -727,8 +809,8 @@ def train_staged_model(
                         "global_epoch": global_epoch,
                         "stage": stage_name,
                         "module": name,
-                        "mean_l2": values["l2"],
-                        "nonzero_fraction": values["nonzero"] / max(values["elements"], 1.0),
+                        "mean_l2": float(values["l2"]),
+                        "nonzero_fraction": float(values["nonzero"]) / max(values["elements"], 1.0),
                     }
                 )
             parameter_history.append(
@@ -773,6 +855,7 @@ def train_staged_model(
     return model, {
         "best_epoch": stage_results["economic_finetune"]["best_stage_epoch"],
         "epochs_ran": len(history),
+        "training_lp_retries": training_lp_retries,
         "device": str(device),
         "history": history,
         "stage_results": stage_results,

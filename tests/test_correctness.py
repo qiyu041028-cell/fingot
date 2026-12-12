@@ -88,8 +88,14 @@ def test_spo_plus_gradient_matches_finite_difference() -> None:
 
 
 def test_rolling_train_validation_time_windows_do_not_overlap() -> None:
-    processed = ROOT / "artifacts/r2/processed_extended"
+    import os
+    processed = Path(os.getenv("FINGOT_PANEL", ROOT / "artifacts/r2/processed_v15"))
+    if not (processed / "anchor_time.npy").exists():
+        import pytest
+        pytest.skip("Requires locally rebuilt panel")
     anchor_time = np.load(processed / "anchor_time.npy", mmap_mode="r")
+    anchor_bar = np.load(processed / "anchor_bar.npy", mmap_mode="r")
+    timestamps = np.load(processed / "timestamps.npy", mmap_mode="r")
     cutoff = pd.Timestamp("2026-10-09 00:00:00", tz="UTC")
     train, validation = select_splits(
         processed,
@@ -102,4 +108,25 @@ def test_rolling_train_validation_time_windows_do_not_overlap() -> None:
     train_time = pd.to_datetime(anchor_time[train], unit="ms", utc=True)
     validation_time = pd.to_datetime(anchor_time[validation], unit="ms", utc=True)
     assert train_time.max() < validation_time.min()
+    train_exit_time = pd.to_datetime(timestamps[anchor_bar[train] + 2 + 72 * 12], unit="ms", utc=True)
+    assert train_exit_time.max() < validation_time.min()
     assert validation_time.max() < cutoff
+    assert timestamps[anchor_bar[validation].max() + 2 + 72 * 12] <= cutoff.value // 10**6
+
+def test_spo_uses_training_cap_only_for_infeasible_row() -> None:
+    import pytest
+    from fingot.spo import spo_plus_value_and_gradient
+
+    pred = torch.tensor([[.05, -.04, .03, -.02]] * 2)
+    prev = torch.tensor([[0., 0., 0., 0.], [.32, 0., 0., 0.]])
+    valid = torch.ones_like(prev, dtype=torch.bool)
+    args = (pred, -pred, prev, valid, .1, 1., .006)
+    with pytest.raises(RuntimeError, match="true oracle failed at row 1"):
+        spo_plus_value_and_gradient(*args, .15)
+    values, gradients = spo_plus_value_and_gradient(*args, [.15, .75])
+    for i, cap in enumerate((.15, .75)):
+        expected = spo_plus_value_and_gradient(
+            pred[i:i+1], -pred[i:i+1], prev[i:i+1], valid[i:i+1], .1, 1., .006, cap
+        )
+        torch.testing.assert_close(values[i], expected[0][0])
+        torch.testing.assert_close(gradients[i], expected[1][0])

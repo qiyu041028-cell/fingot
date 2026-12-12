@@ -1,0 +1,13 @@
+{
+  "last_fit_exit": "2026-05-01T23:05:00+00:00",
+  "windows": 24,
+  "weekly_updates": 23,
+  "days": 159,
+  "mark_open_events": 14140,
+  "trade_open_events": 14110,
+  "raw_equity": 121669.17285417036,
+  "max_equity_error_usdt": 0.0008976022945716977,
+  "max_drawdown": -0.08000102597840453,
+  "sharpe": 2.110354212422336,
+  "checks": "passed"
+}

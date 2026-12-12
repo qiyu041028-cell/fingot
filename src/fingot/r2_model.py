@@ -36,6 +36,7 @@ class R2GraphOperatorTransformer(nn.Module):
         state_width: int = 16,
         dynamic_iterations: int = 1,
         predict_funding: bool = False,
+        conditional_fusion: bool = False,
     ) -> None:
         super().__init__()
         if hidden_dim % heads:
@@ -47,6 +48,7 @@ class R2GraphOperatorTransformer(nn.Module):
         self.operator_dim = int(operator_dim)
         self.horizons = int(horizons)
         self.residual_scale_max = float(residual_scale_max)
+        self.conditional_fusion = conditional_fusion
         self.program = program
         self.operator_runtime = CompiledOperatorProgram(program)
         self.contract = compile_program(
@@ -353,6 +355,13 @@ class R2GraphOperatorTransformer(nn.Module):
         )
         got_residual = self.mean_head(hidden)
         residual_scale = torch.exp(self.residual_log_scale).clamp(1e-4, self.residual_scale_max)
+        if self.conditional_fusion:
+            # Blend the primary correction with the per-day equivalent of the
+            # slower head in standardized units, then bound its influence.
+            fast, slow = got_residual[:, :, 2], got_residual[:, :, 3]
+            combined = .75 * fast + .25 * slow / (3.0 ** .5)
+            got_residual = torch.cat([got_residual[:, :, :2], combined.unsqueeze(2),
+                                      slow.unsqueeze(2)], dim=2).tanh()
         mu_scaled = self.prior_gate.unsqueeze(0).unsqueeze(0) * prior + residual_scale.unsqueeze(0).unsqueeze(0) * got_residual
         logvar_scaled = torch.clamp(self.logvar_head(hidden), -8.0, 4.0)
         funding_prediction = (
@@ -360,6 +369,10 @@ class R2GraphOperatorTransformer(nn.Module):
             if hasattr(self, "funding_head")
             else None
         )
+        if self.conditional_fusion:
+            # Raw signed funding cost is in return units, independent of price scale.
+            lag = .65 * state_raw[:, :, 13] + .35 * state_raw[:, :, 14] / 3
+            funding_prediction = torch.nan_to_num(lag).clamp(-.003, .003) + .001 * torch.tanh(funding_prediction)
         mu_scaled = mu_scaled * mask[:, :, None].to(mu_scaled.dtype)
         logvar_scaled = logvar_scaled * mask[:, :, None].to(logvar_scaled.dtype)
         self.last_diagnostics = {

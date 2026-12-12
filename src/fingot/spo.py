@@ -103,7 +103,7 @@ def spo_plus_value_and_gradient(
     asset_cap: float,
     max_gross: float,
     turnover_cost: float,
-    max_turnover: float,
+    max_turnover: float | list[float],
     forced_zero_mask: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     predicted_np = predicted.detach().cpu().numpy()
@@ -121,28 +121,14 @@ def spo_plus_value_and_gradient(
     gradients = []
     for row in range(predicted_np.shape[0]):
         shifted = 2.0 * predicted_np[row] - realized_np[row]
-        true_decision = optimize_portfolio(
-            realized_np[row],
-            previous_np[row],
-            valid_np[row],
-            asset_cap,
-            max_gross,
-            0.0,
-            turnover_cost,
-            max_turnover,
-            forced_zero_np[row] if forced_zero_np is not None else None,
+        # Use the same feasible set as the corresponding training decision.
+        cap = max_turnover[row] if isinstance(max_turnover, list) else max_turnover
+        constraints = (
+            previous_np[row], valid_np[row], asset_cap, max_gross, 0.0,
+            turnover_cost, cap, forced_zero_np[row] if forced_zero_np is not None else None,
         )
-        shifted_decision = optimize_portfolio(
-            shifted,
-            previous_np[row],
-            valid_np[row],
-            asset_cap,
-            max_gross,
-            0.0,
-            turnover_cost,
-            max_turnover,
-            forced_zero_np[row] if forced_zero_np is not None else None,
-        )
+        true_decision = optimize_portfolio(realized_np[row], *constraints)
+        shifted_decision = optimize_portfolio(shifted, *constraints)
         if not true_decision.solved:
             raise RuntimeError(f"SPO+ true oracle failed at row {row}: {true_decision.status}")
         if not shifted_decision.solved:

@@ -1,99 +1,51 @@
-# FinGOT 中文说明
+# FinGOT · Repaired R2
 
-**FinGOT：面向量化金融的 LLM-guided Operator Tokenization 与 Decision-Focused Learning**
+[English](README.md) · [复现说明](docs/REPRODUCE.md) · [交互式账本](notebooks/fingot.ipynb) · [复核记录](docs/AUDIT.md)
 
-FinGOT 把 OKX 永续合约的因果市场状态转换为两级 RVQ 离散行为 Token 加连续残差，执行 LLM 构造的离散—连续联合数学算子，并在 Operator Transformer 内部动态迭代。训练阶段使用 SPO+，让预测网络直接面对成本感知 LP 组合优化问题。
+**v16_r2** 将 LLM 引导的算子标记化、动态 Operator Transformer 和决策导向学习用于永续合约市场中性组合。在 **159 次日频决策**中，扣除模拟交易成本后的累计净收益为 **+21.66917%**，年化 Sharpe **2.110**，最大回撤 **−8.00%**。
 
-修正后发布版本是 **Round10 Weekly Rolling v10**。这是基于历史数据的回顾性 walk-forward research backtest，不是独立盲测、实盘结果或投资建议。
+这是回顾性滚动开发评价。同一区间曾用于模型选型，固定的 50 个合约也可能带来选择偏差。空头贡献了毛价格损益的 **92.6%**，TIA、AVAX、INJ 三个合约合计贡献 **64.2%**。结果不能证明独立样本或实盘盈利能力。
 
-![FinGOT 架构](results/figures/architecture.svg)
+![技术架构](results/figures/architecture.png)
 
-## 主要 rolling 结果
+## 从算子到组合
 
-回测使用 2026-07-01 至 2026-12-06 的成熟 24 小时标签；12 月 7-8 日因退出时间尚未成熟而排除。每个周五更新模型，最长 72 小时标签完全成熟后才进入训练；每日决策使用与 SPO+ 训练一致的成本感知 LP。
+1. [冻结的 LLM 算子源码](artifacts/r2/final_repaired/operator_program.json) 将两级 RVQ 离散编码、残差和连续市场状态联合建模。码本大小为 32 和 16，节点与关系算子各输出 4 通道。复现无需调用外部 LLM。
+2. 112 维 GRU 编码局部历史，每轮迭代执行两层注意力，通过 16 维反馈状态完成两轮动态迭代。模型含 **453,906** 个参数，门控先验和学习残差共同预测 4、12、24、72 小时收益。
+3. 预测训练后以 SPO+ 参与经济微调。LP 输入为 24 小时价格预测减去预测资金成本。换手惩罚 60 bp，主动换手上限 30%，强制退出另计。每单位实际换手按 12 bp 计费。
+4. 初始训练完成后，每周继承上一期选中权重，共更新 23 次。资金与持仓跨周连续。[配置](configs/v16_r2.yaml) · [权重、预测与逐日账本](artifacts/r2/rolling/v16_r2/)
 
-| 指标 | 数值 |
+## 连续账户
+
+按 UTC 信号日统计，区间为 2026 年 7 月 1 日至 12 月 6 日。初始资金 100,000 USDT，期末 **121,669.17 USDT**，日均换手 26.40%。期末按市值结算，未另收强制清仓费用。
+
+![累计净收益与回撤](results/figures/account.png)
+
+| 损益项目 | USDT |
 |---|---:|
-| 连续累计净收益 | **-17.6078%** |
-| 最终权益 | **82,392.19 USDT** |
-| Sharpe Ratio | **-1.5366** |
-| 最大回撤 | **-20.4399%** |
-| 决策账本行数 | 159 |
-| 平均换手 | 45.99% |
-| 交易覆盖率 | 100% |
-| weekly 更新成功 | 23 / 23 |
-| LP 求解成功率 | 100% |
-| GPU 初始训练与滚动更新总耗时 | 853.0 秒 |
+| 多头价格损益 | +2,213.93 |
+| 空头价格损益 | +27,638.69 |
+| 资金费 | −2,538.73 |
+| 手续费、半点差、冲击成本 | −2,351.96、−940.79、−2,351.96 |
+| 净损益 | **+21,669.17** |
 
-月度净收益：7 月 -5.0519%，8 月 2.9672%，9 月 -7.9579%，10 月 -5.1982%，11 月 -0.0157%，12 月至 12 月 6 日 -3.4025%。资金费合计 -1,345.96 USDT；手续费、spread、impact 分别为 3,327.42、1,330.97、3,327.42 USDT。
+各项独立四舍五入。[月度明细](results/monthly.csv)按信号月归因，12 月仅 6 日。成交模拟采用 5 bp 手续费、2 bp 半点差和 5 bp 冲击，未模拟盘口队列。
 
-![Rolling 结果](results/figures/rolling_dashboard.png)
+![月度收益和成本归因](results/figures/attribution.png)
 
-所有数值来自真实的
-[rolling_summary.json](artifacts/r2/rolling/round10_weekly_causal_walk_v10/rolling_summary.json)
-和
-[continuous_ledger.parquet](artifacts/r2/rolling/round10_weekly_causal_walk_v10/continuous_ledger.parquet)。
-完整技术报告见 [MAIN_REPORT_CN.md](reports/MAIN_REPORT_CN.md)。
+## 训练与验收
 
-## 核心能力
+![初训和每周更新](results/figures/training.png)
 
-- OKX 5 分钟 OHLCVA、资金费、mark price、流动性和风险的因果对齐。
-- 两级 RVQ 离散行为 Token，同时保留连续残差，不做单标量压缩。
-- Codex in-session LLM 构造的 16 维、4,756 参数联合算子；程序经过安全 AST 编译、有限输出、shape 和 autograd 检查。
-- Code-conditioned state matrix 与跨资产 bilinear contraction。
-- 两轮内部动态迭代：状态更新后重新计算算子和 Operator Token。
-- 多期限 4/12/24/72 小时收益、未来资金费与不确定性预测。
-- SPO+ 使用真实组合优化 oracle，决策次梯度可传播到 Transformer、tokenizer、算子和状态更新。
-- LP 满足净敞口、总敞口、单资产仓位和强制平仓约束；非强制换手受约束，移出资产必须强制平仓。
-- 连续账户保留权益、持仓、漂移仓位、资金费、手续费、spread 和 impact。
+初训两阶段的目标不同。右图是每周最后一轮记录的加权 SPO+ 损失。实际交易使用当期验证选中的检查点。
 
-## 安装与检查
+在 Python 3.10 以上环境安装适配硬件的 PyTorch，在包根目录执行以下命令。
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[gpu,data,dev]"
-export PYTHONPATH=src
+python -m pip install -e ".[dev]"
+python scripts/verify.py
 python -m pytest -q
-python scripts/make_release_assets.py --verify-only
+jupyter notebook notebooks/fingot.ipynb
 ```
 
-最终讲解 Notebook 是
-[fingot_walkthrough.ipynb](notebooks/fingot_walkthrough.ipynb)。它读取冻结工件、复算 rolling 指标和账本、检查算子源码，并用确定性示例做模型前向和 LP 决策；不重新训练，也不调用 LLM API。
-
-## 完整数据复现
-
-本仓库不重新分发 OKX 原始行情。公开数据下载入口：
-
-```bash
-export PYTHONPATH=src
-python scripts/download_okx_panel.py \
-  --config configs/r2_round10_spo.yaml \
-  --start 2024-11-01 --end 2026-12-09 \
-  --mark-bar 1m --workers 2
-
-python scripts/r2_prepare.py --config configs/r2_round10_spo.yaml
-python scripts/r10_rolling_walkforward.py \
-  --config configs/r2_round10_spo.yaml \
-  --program artifacts/r2/llm/program_round8_insession.json \
-  --processed artifacts/r2/processed_extended \
-  --initial --output artifacts/r2/rolling/v1.0_initial
-
-python scripts/r10_rolling_walkforward.py \
-  --config configs/r2_round10_spo.yaml \
-  --program artifacts/r2/llm/program_round8_insession.json \
-  --processed artifacts/r2/processed_extended \
-  --initial-run artifacts/r2/rolling/v1.0_initial/initial_model \
-  --output artifacts/r2/rolling/v1.0_walk
-```
-
-1 分钟 mark 数据量较大；`--mark-bar 5m` 是轻量工程检查，不保证逐项复现研究口径。
-
-## 边界
-
-- 这是回顾性研发评价，不称为完全独立盲测。
-- 历史数据可能存在上市期效应和资产选择偏差。
-- 不宣称实盘盈利、长期稳定盈利或可部署交易策略。
-- 实盘执行会遇到延迟、深度、失败成交、做空机制和交易规则差异。
-
-代码使用 [MIT License](LICENSE)。OKX 行情、第三方数据集和权重不在本仓库再分发。
+离线校验包括文件哈希、权重链、交易成本和账户指标。两项测试需要本地面板。原始行情未随包分发。[复现说明](docs/REPRODUCE.md)列出输入格式、预测重放、结算复核及另存重训命令。

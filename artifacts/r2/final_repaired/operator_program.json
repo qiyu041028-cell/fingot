@@ -1,0 +1,79 @@
+{
+  "program": {
+    "relation_source": "def relation_operator(src_state, dst_state, edge_state, src_code, dst_code, market_state, params):\n    src_signal = torch.tanh(src_state.mean(-1)).unsqueeze(2)\n    dst_signal = torch.tanh(dst_state.mean(-1)).unsqueeze(1)\n    src_code_signal = torch.tanh(src_code.mean(-1)).unsqueeze(2)\n    dst_code_signal = torch.tanh(dst_code.mean(-1)).unsqueeze(1)\n    edge_signal = torch.tanh(edge_state.mean(-1))\n    market_signal = torch.tanh(market_state.mean(-1)).unsqueeze(1).unsqueeze(2)\n    pair_signal = src_signal - dst_signal\n    code_signal = src_code_signal - dst_code_signal\n    c0 = torch.tanh(params[0] * edge_signal + params[1] * pair_signal + params[2] * code_signal)\n    c1 = torch.tanh(params[3] * edge_state[..., 0] + params[4] * edge_state[..., 1] + params[5] * market_signal)\n    c2 = torch.tanh(params[6] * edge_state[..., 2] + params[7] * edge_state[..., 3] + params[8] * pair_signal)\n    c3 = torch.tanh(params[9] * edge_state[..., 4] + params[10] * edge_state[..., 5] + params[11] * code_signal)\n    return torch.stack((c0, c1, c2, c3), dim=-1)",
+    "node_source": "def node_operator(node_state, code_embedding, market_state, edge_summary, params):\n    node_signal = torch.tanh(node_state.mean(-1))\n    code_signal = torch.tanh(code_embedding.mean(-1))\n    market_signal = torch.tanh(market_state.mean(-1, keepdim=True))\n    edge_signal = torch.tanh(edge_summary.mean(-1))\n    c0 = torch.tanh(params[0] * node_signal + params[1] * code_signal + params[2] * edge_signal)\n    c1 = torch.tanh(params[3] * node_state[..., 3] + params[4] * node_state[..., 14] + params[5] * market_signal)\n    c2 = torch.tanh(params[6] * node_state[..., 16] + params[7] * edge_signal + params[8] * code_signal)\n    c3 = torch.tanh(params[9] * node_state[..., 24] + params[10] * node_state[..., 25] + params[11] * market_signal)\n    return torch.stack((c0, c1, c2, c3), dim=-1)",
+    "prior_source": "def prior_operator(state, mask, params):\n    valid = mask.unsqueeze(-1)\n    funding_3d = state[..., 14:15]\n    funding_7d = state[..., 15:16]\n    gate = torch.sigmoid(params[2] + params[3] * funding_3d)\n    carry = (params[0] * funding_3d * gate + params[1] * funding_7d) * valid\n    denominator = valid.sum(dim=1, keepdim=True).clamp(min=1.0)\n    centered = (carry - carry.sum(dim=1, keepdim=True) / denominator) * valid\n    s0 = torch.sigmoid(params[4]) * 10.0\n    s1 = torch.sigmoid(params[5]) * 10.0\n    s2 = torch.sigmoid(params[6]) * 10.0\n    s3 = torch.sigmoid(params[7]) * 10.0\n    return torch.cat((centered * s0, centered * s1, centered * s2, centered * s3), dim=-1)",
+    "description": "The primary horizon is the 24-hour open-to-open return, with auxiliary 4-, 12-, and 72-hour channels. The prior uses only funding_3d and funding_7d, is cross-sectionally centered over valid assets, and respects the asset mask. No volatility, beta, liquidity, market-regime, or rejected low-funding interactions enter the prior.",
+    "hypothesis": "A minimal monotonic funding-carry prior based on positive cross-sectional exposure to 3-day funding momentum, with a smaller positive 7-day funding component and a soft funding-dependent gate. The GOT relation and node operators provide the nonlinear multi-scale residual forecast.",
+    "provenance": {
+      "constructor": "real LLM chat-completions call",
+      "model": "gpt-6-luna",
+      "salvaged_after_compiler_update": true,
+      "mechanical_repairs": [
+        "broadcast node market_signal as [B,1]",
+        "replaced torch.softplus horizon scale 4",
+        "replaced torch.softplus horizon scale 5",
+        "replaced torch.softplus horizon scale 6",
+        "replaced torch.softplus horizon scale 7",
+        "rewrote equivalent minimal funding-carry prior with explicit tensor shapes"
+      ],
+      "final_test_feedback_used": false,
+      "imported_at": "2026-12-09T11:26:41.443577+00:00"
+    },
+    "parameter_count": 12,
+    "initial_params": [
+      0.8,
+      0.15,
+      0.0,
+      0.25,
+      0.6931471805599453,
+      0.6931471805599453,
+      0.6931471805599453,
+      0.6931471805599453,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "prior_params": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "ff117c0721a22ac2c29a6e3f6665eb5322724eaafaf558f5066bd9e0c52daf6f"
+  },
+  "contract": {
+    "status": "PASS",
+    "sha256": "ff117c0721a22ac2c29a6e3f6665eb5322724eaafaf558f5066bd9e0c52daf6f",
+    "relation_nodes": 360,
+    "node_nodes": 280,
+    "relation_shape": [
+      2,
+      5,
+      5,
+      4
+    ],
+    "node_shape": [
+      2,
+      5,
+      4
+    ],
+    "relation_rms": 0.45389682054519653,
+    "node_rms": 0.383400559425354,
+    "prior_shape": [
+      2,
+      5,
+      4
+    ],
+    "prior_rms": 2.5328636169433594
+  }
+}

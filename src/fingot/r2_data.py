@@ -11,6 +11,8 @@ from .data import load_bars, load_funding
 from .utils import sha256_file, to_local_path, utc_now, write_json
 
 
+ENTRY_OFFSET = 2  # One full 5-minute bar after the feature bar closes.
+
 STATE_FEATURES = [
     "ret_1h",
     "ret_4h",
@@ -184,14 +186,10 @@ def load_panel(config: dict[str, Any]) -> dict[str, Any]:
             0.0,
         )
         mark_raw = marks_by_symbol[symbol]
-        mark_positions = np.searchsorted(timestamps, mark_raw[:, 0].astype(np.int64), side="right") - 1
-        mark_valid = mark_positions >= 0
-        mark_positions = mark_positions[mark_valid]
-        mark_raw_valid = mark_raw[mark_valid]
-        fresh = (
-            mark_raw_valid[:, 0].astype(np.int64) - timestamps[mark_positions] <= 300_000
-        )
-        marks[mark_positions[fresh], j] = mark_raw_valid[fresh, 1:].astype(np.float32)
+        # An event at t may only use the opening quote timestamped t.
+        pos = np.searchsorted(timestamps, mark_raw[:, 0])
+        valid = (pos < len(timestamps)) & (timestamps[np.minimum(pos, len(timestamps)-1)] == mark_raw[:, 0])
+        marks[pos[valid], j] = mark_raw[valid, 1:].astype(np.float32)
     audit = {
         "created_at": utc_now(),
         "symbols": symbols,
@@ -368,7 +366,7 @@ def build_targets(
     targets = np.full((n_anchor, n_assets, len(horizons_hours)), np.nan, dtype=np.float32)
     masks = np.zeros((n_anchor, n_assets, len(horizons_hours)), dtype=bool)
     for j, hours in enumerate(horizons_hours):
-        entry = anchor_index + 1
+        entry = anchor_index + ENTRY_OFFSET
         exit_ = entry + hours * 12
         valid = exit_ < len(panel["timestamps"])
         safe_entry = np.minimum(entry, len(open_) - 1)

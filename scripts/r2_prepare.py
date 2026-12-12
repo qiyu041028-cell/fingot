@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from fingot.r2_data import (
+    ENTRY_OFFSET,
     EDGE_FEATURES,
     LOCAL_FEATURES,
     STATE_FEATURES,
@@ -18,7 +19,7 @@ from fingot.r2_data import (
     make_split_indices,
 )
 from fingot.tokenizer import ResidualBehaviorTokenizer
-from fingot.utils import PROJECT_ROOT, load_config, seed_everything, utc_now, write_json
+from fingot.utils import load_config, seed_everything, utc_now, write_json
 
 
 def _accumulate(arrays: list[np.ndarray], accumulator: dict[str, np.ndarray]) -> None:
@@ -42,9 +43,12 @@ def _finish(accumulator: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/r2.yaml")
+    parser.add_argument("--config", default="configs/v16_r2.yaml")
+    parser.add_argument("--source-root")
     args = parser.parse_args()
     config = load_config(args.config)
+    if args.source_root:
+        config["source"]["root"] = args.source_root
     seed_everything(int(config["project"]["seed"]))
     processed = Path(config["paths"]["processed_dir"])
     processed.mkdir(parents=True, exist_ok=True)
@@ -59,7 +63,7 @@ def main() -> None:
     np.save(processed / "funding_cumulative.npy", panel["funding_cumulative"])
     np.save(processed / "funding_last.npy", panel["funding_last"])
     write_json(
-        PROJECT_ROOT / "docs" / "R2_DATA_AUDIT.json",
+        processed / "data_audit.json",
         {**panel["audit"], "state_features": STATE_FEATURES, "edge_features": EDGE_FEATURES, "local_features": LOCAL_FEATURES},
     )
 
@@ -105,7 +109,15 @@ def main() -> None:
     )
     np.save(processed / "targets.npy", targets)
     np.save(processed / "target_masks.npy", target_masks)
-    node_mask = context_ready[:, :, None] & target_masks
+    # Model visibility and decision-time tradability are causal. Future-entry /
+    # future-exit availability is only a supervised label mask.
+    causal_node_mask = context_ready
+    causal_trade_mask = panel["present"][anchor_index]
+    np.save(processed / "causal_node_mask.npy", causal_node_mask)
+    np.save(processed / "causal_trade_mask.npy", causal_trade_mask)
+    node_mask = np.broadcast_to(
+        causal_node_mask[:, :, None], target_masks.shape
+    ).copy()
     np.save(processed / "node_mask.npy", node_mask)
 
     print("building dynamic graphs", flush=True)
@@ -130,7 +142,19 @@ def main() -> None:
         }
         print(name, split_payload[name], flush=True)
 
-    train_indices = splits["train"].indices
+    # Fit all frozen transforms on the initial prediction training window.
+    from r10_rolling_walkforward import select_splits
+    train_indices, _ = select_splits(
+        processed, int(pd.Timestamp("2026-06-30 23:55", tz="UTC").timestamp()*1000),
+        365, 60, max(config["data"]["horizons_hours"]), 12,
+    )
+    np.save(processed / "fit_indices.npy", train_indices)
+    entry = anchor_index + ENTRY_OFFSET
+    valid = entry + 288 < len(timestamps)
+    pretrade = np.full_like(targets[:, :, 2], np.nan)
+    opens = panel["bars"][:, :, 0].astype(float)
+    pretrade[valid] = opens[entry[valid] + 287] / opens[entry[valid]] - 1
+    np.save(processed / "pretrade_returns.npy", pretrade)
     train_nodes = context_ready[train_indices]
     state_acc = {"count": 0, "sum": np.zeros(len(STATE_FEATURES)), "sum_sq": np.zeros(len(STATE_FEATURES))}
     _accumulate([state[train_indices][train_nodes]], state_acc)
@@ -181,13 +205,14 @@ def main() -> None:
     np.save(processed / "residual.npy", tokenized.residual.astype(np.float32))
 
     primary = int(config["data"]["primary_horizon_index"])
-    train_target = targets[train_indices][node_mask[train_indices]].reshape(-1, len(config["data"]["horizons_hours"]))
+    train_target = targets[train_indices][train_nodes]
     train_target = train_target[np.isfinite(train_target).all(axis=1)]
     target_scale = np.maximum(train_target.std(axis=0), 1e-6)
     stats = {
         "created_at": utc_now(),
         "symbols": symbols,
         "anchors_all_hours": int(len(anchor_index)),
+        "entry_offset": ENTRY_OFFSET,
         "train_anchors": int(len(train_indices)),
         "validation_anchors": int(len(splits["validation"].indices)),
         "holdout_anchors": int(len(splits["holdout"].indices)),

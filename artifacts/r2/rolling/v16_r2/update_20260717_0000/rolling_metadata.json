@@ -1,0 +1,23 @@
+{
+  "created_at": "2026-12-12T18:11:45.118403+00:00",
+  "train_rows": 321,
+  "validation_rows": 36,
+  "device": "cuda",
+  "best_epoch": 1,
+  "epochs_ran": 6,
+  "stage_results": {
+    "prediction": {
+      "best_stage_epoch": 1,
+      "best_selection_score": -0.08754422017004007,
+      "epochs_ran": 3
+    },
+    "economic_finetune": {
+      "best_stage_epoch": 1,
+      "best_selection_score": -11.389516072726254,
+      "epochs_ran": 3
+    }
+  },
+  "training_lp_retries": 0,
+  "training_wall_seconds": 30.190104,
+  "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260717_0000/model.pt"
+}

@@ -15,24 +15,11 @@ import torch
 from torch.utils.data import DataLoader
 
 from fingot.llm_ops import load_program
-from fingot.portfolio_optimizer import optimize_portfolio
+from fingot.portfolio_optimizer import drift_weights, lp_decide
+from fingot.r2_data import ENTRY_OFFSET
 from fingot.r2_model import R2GraphOperatorTransformer
 from fingot.r2_training import R2Dataset, predict, train_staged_model
 from fingot.utils import load_config, read_json, seed_everything, utc_now, write_json
-
-
-def _matured_mask(
-    anchor_time: np.ndarray,
-    anchor_bar: np.ndarray,
-    cutoff_ms: int,
-    longest_horizon_hours: int,
-    bars_per_hour: int,
-) -> np.ndarray:
-    cutoff_anchor = int(np.searchsorted(anchor_time, cutoff_ms, side="right") - 1)
-    cutoff_bar = int(anchor_bar[cutoff_anchor])
-    return (anchor_time < cutoff_ms) & (
-        anchor_bar + int(longest_horizon_hours * bars_per_hour) <= cutoff_bar
-    )
 
 
 def build_model(
@@ -70,6 +57,7 @@ def build_model(
         state_width=int(config["model"].get("state_width", 16)),
         dynamic_iterations=int(config["model"].get("dynamic_iterations", 1)),
         predict_funding=bool(config["model"].get("predict_funding", False)),
+        conditional_fusion=bool(config["model"].get("conditional_fusion", False)),
     )
     return model.to(device)
 
@@ -91,13 +79,9 @@ def select_splits(
     )
     anchor_time = np.load(processed / "anchor_time.npy", mmap_mode="r")
     anchor_bar = np.load(processed / "anchor_bar.npy", mmap_mode="r")
-    matured = _matured_mask(
-        anchor_time,
-        anchor_bar,
-        cutoff_ms,
-        longest_horizon_hours,
-        bars_per_hour,
-    )
+    timestamps = np.load(processed / "timestamps.npy", mmap_mode="r")
+    exit_bars = anchor_bar + ENTRY_OFFSET + longest_horizon_hours * bars_per_hour
+    matured = exit_bars < np.searchsorted(timestamps, cutoff_ms, side="right")
     validation_pool = all_train
     validation_dates = pd.to_datetime(anchor_time[validation_pool], unit="ms", utc=True)
     daily_validation = validation_pool[validation_dates.hour == 23]
@@ -111,12 +95,15 @@ def select_splits(
     validation_set = set(int(index) for index in validation)
     # High-density samples must not overlap the validation time interval even
     # when their exact anchor indices differ from the daily validation anchors.
+    validation_start_ms = cutoff_ms - validation_days * 24 * 60 * 60 * 1000
+    label_leaves_before_validation = exit_bars < np.searchsorted(timestamps, validation_start_ms)
     train_pool = all_train[matured[all_train]]
     train_time = anchor_time[train_pool]
     training_start = cutoff_ms - training_days * 24 * 60 * 60 * 1000
     train = train_pool[
         (train_time >= training_start)
         & (train_time < validation_start)
+        & label_leaves_before_validation[train_pool]
         & np.asarray([int(index) not in validation_set for index in train_pool])
     ]
     return train, validation
@@ -165,6 +152,7 @@ def update_model(
             "best_epoch": int(result.get("best_epoch", 0)),
             "epochs_ran": int(result.get("epochs_ran", 0)),
             "stage_results": json.loads(json.dumps(result.get("stage_results", {}), default=lambda value: value.item() if isinstance(value, torch.Tensor) else str(value))),
+            "training_lp_retries": result["training_lp_retries"],
             "training_wall_seconds": float((finished - started).total_seconds()),
             "checkpoint": str(run_dir / "model.pt"),
         }
@@ -195,57 +183,27 @@ def predict_row(model: R2GraphOperatorTransformer, dataset: R2Dataset, index: in
     return predict(model, loader, device)
 
 
-def lp_decide(
-    prediction: dict[str, np.ndarray],
-    liquidity: np.ndarray,
-    drifted_previous: np.ndarray,
-    config: dict[str, Any],
-    target_scale: float,
-) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
-    primary = int(config["data"]["primary_horizon_index"])
-    universe_size = min(
-        int(config["portfolio"]["universe_size"]),
-        len(config["source"]["symbols"]),
-    )
-    price_prediction = prediction["mu"][0, :, primary] * target_scale
-    funding_prediction = prediction["funding_prediction"][0] if "funding_prediction" in prediction else np.zeros_like(price_prediction)
-    expected_net = price_prediction - funding_prediction
-    # target_mask describes whether a future label is observable and must never
-    # decide the tradable universe. Liquidity is causal at the anchor time.
-    causal_mask = np.isfinite(liquidity)
-    valid = causal_mask & np.isfinite(expected_net)
-    ids = np.flatnonzero(valid)
-    top_ids = ids[np.argsort(liquidity[ids])[-int(config["portfolio"]["universe_size"]):]]
-    prior_nonzero = np.abs(drifted_previous) > 1e-10
-    tradable = np.zeros_like(valid)
-    tradable[top_ids] = True
-    forced_zero = prior_nonzero & ~tradable
-    decision = optimize_portfolio(
-        expected_net,
-        drifted_previous,
-        tradable,
-        config["portfolio"]["max_asset_weight"],
-        config["portfolio"]["max_gross"],
-        0.0,
-        config["training"]["economic_cost"],
-        config["optimizer"]["max_turnover"],
-        forced_zero,
-    )
-    return decision.weights, drifted_previous, {"solved": decision.solved, "status": decision.status}
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/r2_round10_spo.yaml")
-    parser.add_argument("--processed", default="artifacts/r2/processed_extended")
-    parser.add_argument("--program", default="artifacts/r2/llm/program_round8_insession.json")
+    parser.add_argument("--config", default="configs/v16_r2.yaml")
+    parser.add_argument("--processed", default="artifacts/r2/processed_v15")
+    parser.add_argument("--program", default="artifacts/r2/final_repaired/operator_program.json")
     parser.add_argument("--initial-run", default=None)
-    parser.add_argument("--output", default="artifacts/r2/rolling/round10_weekly_2026")
+    parser.add_argument("--output", default="artifacts/r2/rolling/v16_r2")
     parser.add_argument("--initial", action="store_true")
     args = parser.parse_args()
     config = load_config(args.config)
     processed = Path(args.processed)
+    if read_json(processed / "stats.json").get("entry_offset") != ENTRY_OFFSET:
+        raise ValueError("Rebuild the panel with the delayed entry convention")
+    if processed.resolve() != Path(config["paths"]["processed_dir"]).resolve():
+        raise ValueError("Config and panel paths must agree")
+    pretrade = np.load(processed / "pretrade_returns.npy", mmap_mode="r")
+    if not (processed / "funding_cashflows.npy").exists():
+        raise ValueError("Build the settlement cost panel first")
     output = Path(args.output)
+    if (output / "rolling_summary.json").exists() or (args.initial and (output / "initial_model/model.pt").exists()):
+        raise FileExistsError("Choose a fresh --output for reproduction")
     output.mkdir(parents=True, exist_ok=True)
     device = torch.device(config["project"]["device"] if torch.cuda.is_available() else "cpu")
     seed_everything(int(config["project"]["seed"]))
@@ -278,28 +236,22 @@ def main() -> None:
     if args.initial_run is None:
         raise ValueError("--initial-run is required for rolling evaluation")
     initial_run = Path(args.initial_run)
-    checkpoint = torch.load(initial_run / "model.pt", map_location=device, weights_only=False)
+    checkpoint = torch.load(initial_run / "model.pt", map_location=device, weights_only=True)
     model = build_model(config, processed, args.program, device)
     model.load_state_dict(checkpoint["state_dict"])
     model = model.to(device)
     anchor_time = np.load(processed / "anchor_time.npy", mmap_mode="r")
     anchor_bar = np.load(processed / "anchor_bar.npy", mmap_mode="r")
+    entry_bars = np.load(processed / "bars.npy", mmap_mode="r")
     bar_timestamp = np.load(processed / "timestamps.npy", mmap_mode="r")
     liquidity_all = np.load(processed / "liquidity_5d.npy", mmap_mode="r")
     validation_indices = np.load(processed / "validation_indices.npy")
     holdout_indices = np.load(processed / "holdout_indices.npy")
     primary = int(config["data"]["primary_horizon_index"])
-    universe_size = min(
-        int(config["portfolio"]["universe_size"]),
-        len(config["source"]["symbols"]),
-    )
     evaluation = np.unique(np.concatenate([validation_indices, holdout_indices]))
     evaluation_dates = pd.to_datetime(anchor_time[evaluation], unit="ms", utc=True)
-    evaluation = evaluation[(evaluation_dates >= "2026-07-01") & (evaluation_dates.hour == 23)]
-    evaluation_target_mask = np.load(processed / "target_masks.npy", mmap_mode="r")
-    evaluation = evaluation[
-        evaluation_target_mask[evaluation][:, :, primary].sum(axis=1) >= universe_size
-    ]
+    # Fixed 159 daily anchors with complete 24h settlement in the frozen panel.
+    evaluation = evaluation[(evaluation_dates >= "2026-07-01") & (evaluation_dates < "2026-12-07") & (evaluation_dates.hour == 23)]
     target_scale = float(read_json(processed / "stats.json")["target_scale"][primary])
     initial_equity = float(config["portfolio"]["initial_equity"])
     total_cost = (
@@ -309,6 +261,9 @@ def main() -> None:
     ) / 1e4
     previous_weights = np.zeros(len(config["source"]["symbols"]))
     last_realized_returns = np.zeros(len(config["source"]["symbols"]))
+    previous_period_net = 0.0
+    decision_previous = previous_weights.copy()
+    positions = []
     equity = initial_equity
     ledger = []
     update_records = []
@@ -330,6 +285,9 @@ def main() -> None:
                 max(config["data"]["horizons_hours"]),
                 int(60 / config["data"]["bar_minutes"]),
             )
+            if config["training"].get("daily_warm_start", False):
+                # The weekly updates learn at the actual execution hour, with non-overlapping 24h labels.
+                train_indices = train_indices[pd.to_datetime(anchor_time[train_indices], unit="ms", utc=True).hour == 23]
             run_dir = output / f"update_{cutoff.strftime('%Y%m%d_%H%M')}"
             run_dir.mkdir(parents=True, exist_ok=True)
             update_config = copy.deepcopy(config)
@@ -367,20 +325,30 @@ def main() -> None:
         dataset = R2Dataset(processed, np.asarray([index]), primary, training=False)
         prediction = predict_row(model, dataset, index, device)
         liquidity = liquidity_all[index]
-        drifted_previous = previous_weights * (1.0 + np.nan_to_num(last_realized_returns))
-        drift_scale = float(np.abs(drifted_previous).sum())
-        drifted_previous = drifted_previous / drift_scale if drift_scale > 1e-12 else drifted_previous
+        previous_returns = np.nan_to_num(last_realized_returns)
+        drifted_previous = drift_weights(previous_weights, previous_returns, previous_period_net)
         weights, _, lp_status = lp_decide(
             prediction,
             liquidity,
-            drifted_previous,
+            decision_previous,
             config,
             target_scale,
         )
+        # Execution reality: an unavailable next bar cannot open or rebalance a
+        # position. Keep the drifted legacy holding instead of pretending the
+        # target trade filled.
+        entry_id = int(anchor_bar[index]) + ENTRY_OFFSET
+        entry_available = np.isfinite(entry_bars[entry_id, :, 0])
+        weights = np.where(entry_available, weights, drifted_previous)
         target = prediction["target"][0, :, primary]
         funding = prediction["funding"][0]
+        held = np.abs(weights) > 1e-10
+        if not lp_status["solved"] or not np.isfinite(target[held]).all() or not np.isfinite(funding[held]).all():
+            raise ValueError(f"Invalid LP or settlement at {timestamp}")
+        planned = float(np.abs(weights - decision_previous).sum())
+        positions.append(weights.copy())
         price_return = float(weights @ np.nan_to_num(target))
-        funding_return = -float(weights @ funding)
+        funding_return = -float(weights @ np.nan_to_num(funding))
         turnover = float(np.abs(weights - drifted_previous).sum())
         fee = turnover * float(config["portfolio"]["fee_bps"]) / 1e4
         spread = turnover * float(config["portfolio"]["half_spread_bps"]) / 1e4
@@ -390,11 +358,16 @@ def main() -> None:
         equity *= 1.0 + net
         previous_weights = weights
         last_realized_returns = np.nan_to_num(target)
+        previous_period_net = net
+        marked = np.nan_to_num(pretrade[index])
+        decision_previous = drift_weights(
+            weights, marked, float(weights @ marked) + funding_return - fee - spread - impact
+        )
         ledger.append(
             {
                 "anchor_timestamp": timestamp,
                 "entry_timestamp": pd.Timestamp(
-                    int(bar_timestamp[int(anchor_bar[index]) + 1]), unit="ms", tz="UTC"
+                    int(bar_timestamp[int(anchor_bar[index]) + ENTRY_OFFSET]), unit="ms", tz="UTC"
                 ),
                 "anchor_index": int(index),
                 "price_return": price_return,
@@ -404,6 +377,8 @@ def main() -> None:
                 "impact": impact,
                 "net_return": net,
                 "turnover": turnover,
+                "planned_turnover": planned,
+                "forced_turnover": lp_status["forced_turnover"],
                 "gross_exposure": float(np.abs(weights).sum()),
                 "net_exposure": float(weights.sum()),
                 "previous_equity": previous_equity,
@@ -415,6 +390,7 @@ def main() -> None:
             }
         )
     ledger_frame = pd.DataFrame(ledger)
+    pd.DataFrame(positions, index=ledger_frame["anchor_timestamp"], columns=config["source"]["symbols"]).to_parquet(output / "positions.parquet")
     ledger_frame.to_parquet(output / "continuous_ledger.parquet", index=False)
     returns = ledger_frame["net_return"].to_numpy()
     equity_curve = initial_equity * np.cumprod(1.0 + returns)
@@ -460,7 +436,7 @@ def main() -> None:
         "rolling_30d_sharpe_min": float(np.min(rolling_sharpe)),
         "rolling_30d_sharpe_max": float(np.max(rolling_sharpe)),
         "max_drawdown": float(
-            np.min(equity_curve / np.maximum.accumulate(equity_curve) - 1.0)
+            np.min(equity_curve / np.maximum.accumulate(np.r_[initial_equity, equity_curve])[1:] - 1.0)
         ),
         "average_turnover": float(ledger_frame["turnover"].mean()),
         "trade_coverage": float((ledger_frame["turnover"] > 1e-10).mean()),

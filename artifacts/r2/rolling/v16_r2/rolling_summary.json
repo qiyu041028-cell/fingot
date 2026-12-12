@@ -1,0 +1,665 @@
+{
+  "created_at": "2026-12-12T18:23:45.380530+00:00",
+  "initial_equity": 100000.0,
+  "final_equity": 121669.17227448049,
+  "total_return": 0.21669172274480486,
+  "daily_mean_bp": 13.039079485578217,
+  "daily_vol_annual": 0.22551968165158467,
+  "sharpe": 2.1103541728073414,
+  "rolling_30d_sharpe_mean": 2.610156638167591,
+  "rolling_30d_sharpe_min": -3.5357542248025338,
+  "rolling_30d_sharpe_max": 8.187262680545517,
+  "max_drawdown": -0.08000102579997348,
+  "average_turnover": 0.26403303124304983,
+  "trade_coverage": 1.0,
+  "lp_solved_fraction": 1.0,
+  "total_funding": -2538.7313488042937,
+  "total_fee": 2351.9644690793284,
+  "total_spread": 940.7857876317312,
+  "total_impact": 2351.9644690793284,
+  "monthly": {
+    "2026-07": {
+      "net": 0.05273504808135687,
+      "price": 0.06701255894014706,
+      "funding": -0.004375662142281589,
+      "cost": 1029.6511316107635,
+      "turnover": 0.26612674676295467
+    },
+    "2026-08": {
+      "net": 0.07243054478713096,
+      "price": 0.08353064137308784,
+      "funding": -0.0015704113698380136,
+      "cost": 1128.2597958823435,
+      "turnover": 0.2772797992847533
+    },
+    "2026-09": {
+      "net": 0.0013225311416835694,
+      "price": 0.015100050835294936,
+      "funding": -0.0018626930273401272,
+      "cost": 894.935921866723,
+      "turnover": 0.22284430900396598
+    },
+    "2026-10": {
+      "net": 0.04072260178666309,
+      "price": 0.06575522338842847,
+      "funding": -0.012768273474220415,
+      "cost": 1114.9232523801543,
+      "turnover": 0.26739240319270885
+    },
+    "2026-11": {
+      "net": 0.04897542247064335,
+      "price": 0.06045826733742818,
+      "funding": -0.0018824848851706202,
+      "cost": 1208.4317044883435,
+      "turnover": 0.2783332061237775
+    },
+    "2026-12": {
+      "net": -0.01413372806539892,
+      "price": -0.011454340916276234,
+      "funding": -0.00024400987739188994,
+      "cost": 268.5129195620597,
+      "turnover": 0.3018598478932832
+    }
+  },
+  "updates": [
+    {
+      "created_at": "2026-12-12T18:10:41.645198+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 2,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.02762073524002489,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 4.18763303344196,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 37.936866,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260703_0000/model.pt",
+      "cutoff": "2026-07-03T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:11:13.694566+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 4,
+          "best_selection_score": 0.2760895815017058,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": -15.542666982136586,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 31.023407,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260710_0000/model.pt",
+      "cutoff": "2026-07-10T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:11:45.118403+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 6,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": -0.08754422017004007,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": -11.389516072726254,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 30.190104,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260717_0000/model.pt",
+      "cutoff": "2026-07-17T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:12:22.405050+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.0444238577969211,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 5.649689326500959,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.224792,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260724_0000/model.pt",
+      "cutoff": "2026-07-24T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:12:53.257551+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 6,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.06798400559360848,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 1.761741001621049,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 29.712414,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260731_0000/model.pt",
+      "cutoff": "2026-07-31T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:13:23.949164+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 6,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.11491916663579055,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 4.102118560601858,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 29.560152,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260807_0000/model.pt",
+      "cutoff": "2026-08-07T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:14:01.676562+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 2,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.02622131513797381,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 6.138468509363636,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.594742,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260814_0000/model.pt",
+      "cutoff": "2026-08-14T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:14:32.417880+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 6,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": -0.051930068218817786,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 3.145059970335469,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 29.642188,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260821_0000/model.pt",
+      "cutoff": "2026-08-21T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:15:10.650327+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 2,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.050615595477302745,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 5.399974173075336,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 37.087389,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260828_0000/model.pt",
+      "cutoff": "2026-08-28T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:15:48.583808+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.2383604606597126,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 3.995340149866148,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.798172,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260904_0000/model.pt",
+      "cutoff": "2026-09-04T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:16:28.093157+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 0.5455947147221141,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 8.940702874935843,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 38.475108,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260911_0000/model.pt",
+      "cutoff": "2026-09-11T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:17:00.592711+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 0.5750765536317184,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 7.230603791069431,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 31.397354,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260918_0000/model.pt",
+      "cutoff": "2026-09-18T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:17:34.500710+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 0.49996420883984305,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": -1.6492117482299702,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 32.750703,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20260925_0000/model.pt",
+      "cutoff": "2026-09-25T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:18:15.120777+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 0.8003280562860267,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": -2.715449180766226,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 39.430148,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261002_0000/model.pt",
+      "cutoff": "2026-10-02T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:18:52.621716+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 2,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.6968472921860998,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 2,
+          "best_selection_score": -4.611233974878058,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.390405,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261009_0000/model.pt",
+      "cutoff": "2026-10-09T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:19:30.319639+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 2,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.7061026708485235,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 2,
+          "best_selection_score": -4.4464494432726696,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.584171,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261016_0000/model.pt",
+      "cutoff": "2026-10-16T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:20:07.874882+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 0.33558265411322397,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": -8.05643881840364,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.598408,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261023_0000/model.pt",
+      "cutoff": "2026-10-23T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:20:45.567112+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 2,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 0.5945860990630011,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 6.356538288741749,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 36.675965,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261030_0000/model.pt",
+      "cutoff": "2026-10-30T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:21:25.520438+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 4,
+          "best_selection_score": 1.0231040962951485,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 5.92527961227467,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 38.753037,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261106_0000/model.pt",
+      "cutoff": "2026-11-06T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:22:04.114683+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 2,
+          "best_selection_score": 0.5223970944449027,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 8.685186800916744,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 37.36824,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261113_0000/model.pt",
+      "cutoff": "2026-11-13T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:22:35.673230+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 7,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 4,
+          "best_selection_score": 0.5499481596505086,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 9.56790378414162,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 30.442972,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261120_0000/model.pt",
+      "cutoff": "2026-11-20T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:23:05.505243+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 1,
+      "epochs_ran": 6,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 0.23092561405992698,
+          "epochs_ran": 3
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 1,
+          "best_selection_score": 6.193918434065498,
+          "epochs_ran": 3
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 28.826789,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261127_0000/model.pt",
+      "cutoff": "2026-11-27T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    },
+    {
+      "created_at": "2026-12-12T18:23:44.766503+00:00",
+      "train_rows": 321,
+      "validation_rows": 36,
+      "device": "cuda",
+      "best_epoch": 3,
+      "epochs_ran": 8,
+      "stage_results": {
+        "prediction": {
+          "best_stage_epoch": 4,
+          "best_selection_score": 0.3502401566891088,
+          "epochs_ran": 4
+        },
+        "economic_finetune": {
+          "best_stage_epoch": 3,
+          "best_selection_score": 6.784613322521858,
+          "epochs_ran": 4
+        }
+      },
+      "training_lp_retries": 0,
+      "training_wall_seconds": 38.173396,
+      "checkpoint": "artifacts/r2/rolling/v16_r2/update_20261204_0000/model.pt",
+      "cutoff": "2026-12-04T00:00:00+00:00",
+      "success": true,
+      "solver_failures": 0
+    }
+  ],
+  "ledger_rows": 159
+}
